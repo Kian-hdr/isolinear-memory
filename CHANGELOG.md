@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0
+
+- Add global memory folders and independently connected project memory folders, with
+  source-attributed CLI and MCP retrieval and binding checks on subsequent reads.
+- Use `.isolinear-memory.json` and `.isolinear-memory/` for new direct folders.
+  Upgrade eligible legacy format-3 folders with a private recovery intent and preserve
+  original memory, history and identity. Coordinated provider upgrades require other
+  writers to be stopped and compatible. Historical coordinator conversion stays explicit.
+- Use canonical branding for new private state, launchers and capture installations;
+  upgrade existing managed integrations without creating duplicate writers.
+- Reduce repeated macOS path traversal during capture and retrieval without removing
+  ancestor or source validation.
+
 ## 0.7.2
 
 - Use ordinary Markdown by default. Obsidian vaults remain compatible, and

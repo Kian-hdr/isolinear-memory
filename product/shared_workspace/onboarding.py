@@ -27,8 +27,10 @@ def add_commands(commands):
         setup.add_argument('--' + name)
     setup.add_argument('--provider', choices=tuple(dict.fromkeys((*workflow.PROVIDERS, 'nextcloud'))))
     setup.add_argument('--workflow', choices=('folder', 'coordinator'), default='folder', help='Direct shared-folder editing by default; coordinator is historical compatibility')
-    setup.add_argument('--vault-type', choices=('team', 'personal', 'project'), help='New vault profile; defaults to team, existing profile is retained')
-    setup.add_argument('--project-folder', action='append', help='Repeatable relative domain folder for a new project vault; never reorganizes existing content')
+    setup.add_argument('--coordinated-metadata-upgrade', action='store_true', help='Upgrade legacy provider metadata after all writers and older devices have been coordinated')
+    setup.add_argument('--memory-scope', choices=('global', 'project'), help='Select a global or project memory folder while retaining its note layout')
+    setup.add_argument('--folder-profile', '--vault-type', dest='vault_type', choices=('team', 'personal', 'project'), help='New memory folder profile; defaults to team, existing profile is retained')
+    setup.add_argument('--project-folder', action='append', help='Repeatable relative domain folder for a new project memory folder; never reorganizes existing content')
     setup.add_argument('--read-only', action='store_true', help='Preserve an explicit read-only local binding; provider/OS permissions remain authoritative')
     setup.add_argument('--content-mode', choices=CONTENT_MODES, help='Opt in to Markdown-only discovery for a new project; existing mode is retained')
     setup.add_argument('--expected-project-id')
@@ -39,8 +41,8 @@ def add_commands(commands):
     setup.add_argument('--ca-file')
 
 
-def default_state(root):
-    """No directory is created until workflow validation succeeds."""
+def state_locations(root):
+    """Return deterministic current and historical private storage locations."""
     home = Path.home()
     if sys.platform == 'win32':
         base = Path(os.environ.get('LOCALAPPDATA') or home / 'AppData/Local')
@@ -51,7 +53,21 @@ def default_state(root):
     if not base.is_absolute():
         raise ProductError(3, 'state_path_unsafe', 'The platform private-state directory must be absolute; supply --state-dir.')
     key = hashlib.sha256(os.path.normcase(str(root)).encode('utf-8')).hexdigest()
-    return workflow.private_path(base / 'Shared Memory/projects' / key, root)
+    canonical = workflow.private_path(base / 'Isolinear Memory/projects' / key, root)
+    legacy = workflow.private_path(base / 'Shared Memory/projects' / key, root)
+    return canonical, legacy
+
+
+def default_state(root):
+    """No directory is created until workflow validation succeeds."""
+    from .metadata_paths import present
+    from .state_relocation import recoverable
+    canonical, legacy = state_locations(root)
+    if present(canonical) and present(legacy):
+        if not recoverable(root, canonical, legacy):
+            raise ProductError(4, 'state_conflict', 'Both private memory state locations exist; preserve both and reconcile the original binding.')
+        return canonical
+    return legacy if present(legacy) else canonical
 
 
 def mismatch(field):
@@ -158,7 +174,7 @@ def dispatch(bundle, args):
         from .folder_workflow import setup
         return setup(args)
     if getattr(args, 'vault_type', None) or getattr(args, 'project_folder', None):
-        raise ProductError(2, 'vault_profile', 'Vault profiles apply to the direct folder workflow only.')
+        raise ProductError(2, 'vault_profile', 'Memory folder profiles apply to the direct folder workflow only.')
     for field in ('state_dir', *IDENTITY, 'provider', 'content_mode', *JOIN):
         value = getattr(args, field)
         if value is not None and not value.strip():

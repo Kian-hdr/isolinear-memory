@@ -1,8 +1,9 @@
-# Isolinear Memory 0.6.0 operating guide
+# Isolinear Memory 0.8.0 operating guide
 
 Isolinear Memory defaults to **direct editing in a shared Markdown folder**.
-The previous Shared Memory name remains a command and skill compatibility alias;
-portable `.shared-memory.json` and `.shared-memory/` paths do not change.
+New format-3 memory folders use `.isolinear-memory.json` and `.isolinear-memory/`.
+Historical names are recognized for the documented recoverable upgrade.
+Existing compatible integration entry points remain available.
 Save notes in your normal editor, including offline. Run `sync` to capture the bytes
 this computer observes and reconcile visible history. The selected provider handles
 transport on reconnect. There is no mandatory proposal, integrator, coordinator
@@ -150,14 +151,14 @@ stored once. Explicit conflicting identity/provider inputs are refused on resume
 Actor/person labels record capture provenance, not verified human authorship.
 
 Each device's default state is beneath its private application-data location:
-`Shared Memory/projects/<hash-of-selected-root>/folder`. macOS uses
+`Isolinear Memory/projects/<hash-of-selected-root>/folder`. macOS uses
 `~/Library/Application Support`, Windows uses `LOCALAPPDATA`, and Linux uses
 `XDG_STATE_HOME` or `~/.local/state`. A supplied state path overrides discovery.
 The returned `state_dir` is the actual folder-state path. When an old coordinator
 state base is supplied after migration, discovery uses its `folder` child.
 Keep this state outside consumer-sync storage and the shared project.
 
-Use `--read-only` when attaching a reader. The binding forbids Shared Memory writes;
+Use `--read-only` when attaching a reader. The binding forbids Isolinear Memory writes;
 provider and OS rights remain authoritative too. Omitting the flag on a later setup
 does not silently widen a saved read-only binding. Requesting it for an existing
 writable binding is refused rather than silently changing or ignoring access intent.
@@ -194,8 +195,8 @@ are reported in skipped_paths plus warnings. They are not captured in shared his
 
 | Location | Contents |
 | --- | --- |
-| Selected folder | Live Markdown notes, preserved unrelated artifacts, portable `.shared-memory.json` format-3 identity |
-| Shared `.shared-memory/` | Immutable event history and conflict observations, deliberately transported with the folder |
+| Selected folder | Live Markdown notes, preserved unrelated artifacts, portable `.isolinear-memory.json` format-3 identity |
+| Portable `.isolinear-memory/` | Immutable event history and conflict observations, deliberately transported with the folder |
 | Private device state | `folder.json` binding, baseline, cached history and recovery journal/copies |
 | Old coordinator state after migration | Preserved SQLite/history and private migration inputs, outside the share |
 
@@ -227,7 +228,7 @@ a provider download. The capture actor is not proof of who originally authored t
 
 The provider uploads/downloads on its own schedule. Capture local edits before
 reconnect when practical: a provider overwrite before capture can destroy a version
-that Shared Memory has never recorded, so provider history/backups remain useful. Run sync again after reconnection
+that Isolinear Memory has never recorded, so provider history/backups remain useful. Run sync again after reconnection
 or delivered files arrive. The command is one-shot, not a background AI service.
 An optional bounded loop is available:
 
@@ -250,7 +251,7 @@ history to remove a warning; allow delivery to finish and preserve the evidence.
 
 Independent non-overlapping line edits with a usable common base can merge. Overlaps,
 competing creation/deletion and ambiguous ancestry preserve competing versions.
-Conflict observations live under `.shared-memory/conflicts/`; an older report may
+Conflict observations live under `.isolinear-memory/conflicts/`; an older report may
 remain after resolution, so check current status rather than deleting history.
 
 No general semantic agreement is inferred. Two changes on different lines may still

@@ -26,10 +26,9 @@ from .errors import ProductError
 from .path_safety import absolute_path, unsafe_ancestor, is_link_or_reparse
 from .engine import validate_path, validate_files, MAX_FILE_BYTES, MAX_SNAPSHOT_BYTES
 from .knowledge import PRIVATE, PRIVATE_FILES
+from .metadata_paths import MANIFEST, HISTORY, MANIFEST_NAMES, HISTORY_NAMES, has_manifest, manifest_path, present
 from .folder_merge import views
 
-MANIFEST = '.shared-memory.json'
-HISTORY = '.shared-memory'
 VERSION = 1
 MAX_EVENTS = 20000
 MAX_HISTORY_BYTES = 512 * 1024 * 1024
@@ -281,10 +280,10 @@ def validate_vault_profile(profile):
     from .folder_workflow import VAULT_TYPES, validate_project_folders
     if (not isinstance(profile, dict) or set(profile) != {'type', 'project_folders'}
             or profile.get('type') not in VAULT_TYPES or not isinstance(profile.get('project_folders'), list)):
-        fail('vault_profile', 'Invalid vault profile metadata.')
+        fail('vault_profile', 'Invalid memory folder profile metadata.')
     validate_project_folders(profile['project_folders'])
     if profile['type'] != 'project' and profile['project_folders']:
-        fail('vault_profile', 'Custom project folders require a project vault.')
+        fail('vault_profile', 'Custom project folders require a project memory folder.')
 
 
 def validate_manifest(value):
@@ -341,22 +340,25 @@ class Folder:
         self.root = safe(Path(root).expanduser())
         if not self.root.is_dir():
             fail('missing', 'Choose an existing physical project folder.', 5)
-        self.state = private_path(state, self.root)
-        self.manifest = validate_manifest(parse(read_control_bytes(self.root / MANIFEST, 65536, 'Workspace manifest')))
+        from .state_relocation import resolve as resolve_state
+        self.state = resolve_state(self.root, private_path(state, self.root))
+        self.manifest = validate_manifest(parse(read_control_bytes(manifest_path(self.root), 65536, 'Workspace manifest')))
         self.project_id = self.manifest['project_id']
         self.config = parse(read_control_bytes(self.state / 'folder.json', 65536, 'Private folder binding'))
         if (self.config.get('format') != VERSION or self.config.get('root') != str(self.root)
                 or self.config.get('project_id') != self.project_id or type(self.config.get('readonly')) is not bool):
             fail('binding', 'Private device state belongs to another project or folder.')
         identity(**self.config['author'])
-        self.shared = safe(self.root / HISTORY)
+        from .metadata_upgrade import selected_history
+        self.shared = selected_history(self)
         self._excluded, self._partial = [], []
 
     @classmethod
     @checked
     def initialize(cls, root, state, actor, person, agent, provider='local', project_id=None,
                    readonly=False, initial_files=None, migration_origin=None, materialize_initial=False, vault_profile=None):
-        root = safe(Path(root).expanduser()); state = private_path(state, root)
+        from .state_relocation import resolve as resolve_state
+        root = safe(Path(root).expanduser()); state = resolve_state(root, private_path(state, root))
         author = identity(actor, person, agent)
         validate_vault_profile(vault_profile)
         if readonly:
@@ -365,10 +367,10 @@ class Folder:
             fail('provider', 'Select one explicit supported storage route.')
         if not root.is_dir():
             fail('missing', 'Choose an existing physical project folder.', 5)
-        if (root / MANIFEST).exists():
+        if has_manifest(root):
             existing = cls(root, state)
             if vault_profile is not None and existing.manifest.get('vault_profile') != vault_profile:
-                fail('binding', 'Existing vault profile cannot be replaced during initialization.')
+                fail('binding', 'Existing memory folder profile cannot be replaced during initialization.')
             if existing.config['author'] != author or existing.manifest['provider'] != provider or (project_id and project_id != existing.project_id):
                 fail('binding', 'Existing project and author binding cannot be replaced.')
             if (state / 'baseline.json').exists():
@@ -386,12 +388,12 @@ class Folder:
             if intent['root'] != str(root) or intent['author'] != author or intent['provider'] != provider or (project_id and intent['project_id'] != project_id):
                 fail('binding', 'Retry the original initialization inputs.')
             if vault_profile is not None and intent.get('vault_profile') != vault_profile:
-                fail('binding', 'Retry the original initialization vault profile.')
+                fail('binding', 'Retry the original initialization memory folder profile.')
         else:
             identifier = project_id or str(uuid.uuid4())
             if str(uuid.UUID(identifier)) != identifier:
                 fail('identity', 'Project identity must be a canonical UUID.')
-            if (root / HISTORY).exists():
+            if any(present(root / name) for name in HISTORY_NAMES):
                 fail('history_exists', 'An existing history directory requires its original project identity.')
             # Inspect before creating state. A minimal unbound object uses the same scan.
             probe = object.__new__(cls); probe.root = root; probe._excluded = []; probe._partial = []
@@ -421,7 +423,7 @@ class Folder:
             manifest['migration_origin'] = intent['migration_origin']
         config = {'format': VERSION, 'root': str(root), 'project_id': intent['project_id'], 'author': author, 'readonly': False}
         atomic(state / 'folder.json', canonical(config), immutable=True)
-        atomic(root / MANIFEST, canonical(manifest), immutable=True)
+        atomic(manifest_path(root), canonical(manifest), immutable=True)
         folder = cls(root, state)
         with folder._lock():
             if not (state / 'baseline.json').exists():
@@ -442,8 +444,9 @@ class Folder:
     @classmethod
     @checked
     def attach(cls, root, state, actor, person, agent, expected_project_id, readonly=False):
-        root = safe(Path(root).expanduser()); state = private_path(state, root)
-        manifest = validate_manifest(parse(read_bytes(root / MANIFEST, 65536)))
+        from .state_relocation import resolve as resolve_state
+        root = safe(Path(root).expanduser()); state = resolve_state(root, private_path(state, root))
+        manifest = validate_manifest(parse(read_bytes(manifest_path(root), 65536)))
         if manifest['project_id'] != expected_project_id:
             fail('binding', 'Selected folder differs from the expected project identity.')
         if type(readonly) is not bool:
@@ -475,7 +478,22 @@ class Folder:
         return folder
 
     @contextlib.contextmanager
-    def _lock(self):
+    def _lock(self, *, allow_pending_relocation=False):
+        from .state_relocation import pending, resolve
+        # Acquire the stable local directory lock before touching a private
+        # path that another current writer may be relocating.
+        with self._root_writer_lock():
+            if resolve(self.root, self.state) != self.state:
+                fail('state_relocated', 'Private state moved; reopen this memory folder before writing.', 4)
+            if not allow_pending_relocation and pending(self):
+                fail('state_relocation_pending', 'Resume relocate-state with the original binding before writing.', 4)
+            with self._private_writer_lock():
+                if not allow_pending_relocation and pending(self):
+                    fail('state_relocation_pending', 'Resume relocate-state with the original binding before writing.', 4)
+                yield
+
+    @contextlib.contextmanager
+    def _private_writer_lock(self):
         with io_phase('lock_prepare'):
             safe(self.state)
             self.state.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -512,6 +530,28 @@ class Folder:
                         stream.seek(0); msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
                     else:
                         fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+
+    @contextlib.contextmanager
+    def _root_writer_lock(self):
+        """Serialize current local runtimes even with independent private bindings."""
+        if os.name == 'nt' or self.manifest['provider'] != 'local':
+            yield
+            return
+        import fcntl
+        descriptor = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | getattr(os, 'O_NOFOLLOW', 0))
+        try:
+            deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
+            while True:
+                try:
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        fail('lock_timeout', 'Another current runtime is writing this local memory folder; retry after it finishes.', 5)
+                    time.sleep(LOCK_POLL_SECONDS)
+            yield
+        finally:
+            os.close(descriptor)
 
     def _progress(self, phase, count=None):
         """Opt-in, private sync phase marker with no note names or contents."""
@@ -628,7 +668,7 @@ class Folder:
         safe(self.root)
         for directory, dirs, names in os.walk(self.root, followlinks=False):
             safe(directory)
-            if Path(directory) != self.root and any(name.casefold() == MANIFEST for name in names):
+            if Path(directory) != self.root and any(name.casefold() in MANIFEST_NAMES for name in names):
                 excluded.append(Path(directory).relative_to(self.root).as_posix())
                 dirs.clear()
                 continue
@@ -689,7 +729,7 @@ class Folder:
                     def inspect(directory=parent):
                         safe(directory)
                         with os.scandir(directory) as children:
-                            return any(child.name.casefold() == MANIFEST for child in children)
+                            return any(child.name.casefold() in MANIFEST_NAMES for child in children)
                     remaining = self._scan_deadline - time.monotonic()
                     if remaining <= 0:
                         parent_state[parent] = None
@@ -1189,12 +1229,17 @@ class Folder:
             if not value['conflict']:
                 continue
             conflict_id = digest({'path': path, 'heads': value['heads']})
-            lines = ['# Shared Memory conflict', '', 'Historical conflict observation. Run folder status to check whether it remains unresolved.',
+            lines = ['# Isolinear Memory conflict', '', 'Historical conflict observation. Run folder status to check whether it remains unresolved.',
                      '', 'Path: `' + path + '`', '', 'No version was silently selected. Resolve with an explanation after reviewing the causal versions.',
                      '', 'Common base event: ' + (value['base_id'] or 'none or ambiguous'), '']
             for version in value['versions']:
                 lines += ['- Event `' + version['event'] + '`', '  Exact text/deletion is retained in `../events/' + version['event'] + '.json`.']
-            atomic(self.shared / 'conflicts' / (conflict_id + '.md'), ('\n'.join(lines) + '\n').encode(), immutable=True)
+            report = self.shared / 'conflicts' / (conflict_id + '.md')
+            content = ('\n'.join(lines) + '\n').encode()
+            legacy = content.replace(b'# Isolinear Memory conflict\n', b'# Shared Memory conflict\n', 1)
+            if present(report) and read_bytes(report) == legacy:
+                continue  # Preserve the original immutable report bytes.
+            atomic(report, content, immutable=True)
 
     @staticmethod
     def _rename_divergences(events, resolved):
@@ -1214,14 +1259,27 @@ class Folder:
             if value['conflict']:
                 cid = digest({'path': path, 'heads': value['heads']})
                 conflicts.append({'path': path, 'heads': value['heads'], 'base_event': value['base_id'],
-                                  'report': HISTORY + '/conflicts/' + cid + '.md'})
+                                  'report': self.shared.name + '/conflicts/' + cid + '.md'})
         missing = sorted(p for p, v in resolved.items() if not v['conflict'] and v['text'] is not None and p not in local)
         changed = sorted(p for p, text in local.items() if p not in resolved or resolved[p]['conflict'] or resolved[p]['text'] != text)
         collisions = self._path_collisions(resolved)
         rename_divergences = self._rename_divergences(events, resolved)
         skipped = getattr(self, '_skipped_paths', {'count': 0, 'samples': []})
         copies = sorted(p for p in local if re.search(r'(?i)(conflicted? copy|conflict[- _]|\(.*conflict.*\))', p))
+        from .metadata_upgrade import JOURNAL, managed_legacy_capture
+        from .metadata_paths import LEGACY_MANIFEST
+        metadata_upgrade = ('recovery_pending' if present(self.state / JOURNAL) else
+                            'legacy_retained' if manifest_path(self.root).name == LEGACY_MANIFEST else 'canonical')
+        metadata_action = None
+        if metadata_upgrade == 'recovery_pending':
+            metadata_action = 'Resume sync with the original private binding to verify and finish the saved upgrade intent.'
+        elif metadata_upgrade == 'legacy_retained' and managed_legacy_capture(self.root):
+            metadata_action = 'Update the existing managed capture installation to retire its older writer, then resume capture.'
+        elif metadata_upgrade == 'legacy_retained':
+            metadata_action = ('Use an authorized writable binding for the upgrade.' if self.config['readonly'] else
+                               'Upgrade and stop older writers on every device, then run sync --coordinated-metadata-upgrade.')
         return {'project_id': self.project_id, 'workflow': 'folder', 'provider': self.manifest['provider'],
+                'metadata_upgrade': metadata_upgrade, 'metadata_upgrade_action': metadata_action,
                 'readonly': self.config['readonly'], 'readiness': 'ready' if not (conflicts or deferred or invalid or missing or changed or self._partial or collisions) else 'partial',
                 'history_hash': digest(sorted(events)), 'event_count': len(events),
                 'path_collisions': collisions, 'history_copies': getattr(self, '_history_copies', []),
@@ -1241,7 +1299,9 @@ class Folder:
                 'identity_trust': 'self_asserted_provenance; access is governed by provider and OS permissions',
                 'limitation': LIMITATION}
 
-    def _sync_locked(self):
+    def _sync_locked(self, *, coordinated_upgrade=False):
+        from .metadata_upgrade import upgrade_locked
+        upgrade_locked(self, coordinated=coordinated_upgrade)
         self._progress('sync_read_baseline')
         with io_phase('sync_read_baseline'):
             baseline = self._baseline()
@@ -1327,11 +1387,11 @@ class Folder:
         return result
 
     @checked
-    def sync(self):
+    def sync(self, *, coordinated_upgrade=False):
         self._writable()
         self._progress('sync_lock_wait')
         with self._lock():
-            return self._sync_locked()
+            return self._sync_locked(coordinated_upgrade=coordinated_upgrade)
 
     @checked
     def status(self):

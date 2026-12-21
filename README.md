@@ -15,18 +15,18 @@ The agent reads the relevant passages, does its work, and updates the existing
 project record. A local runtime captures supported file changes and helps
 reconcile the project copies that are visible on different devices.
 
-The core works offline in one selected Markdown folder. **Obsidian is optional.**
+The core works offline in selected Markdown memory folders. **Obsidian is optional.**
 Existing Obsidian vaults work with their original notes, wiki links and settings.
 For the legacy tracker, `--obsidian-dashboard` enables the optional Bases dashboard
 during setup. Git and folder providers can remain part of your workflow.
 
 <p align="center">
-<a href="https://github.com/Kian-hdr/isolinear-memory/releases/download/v0.7.2/isolinear-memory-0.7.2.zip"><img src="docs/assets/downloads/download_1.svg" width="240" height="48" alt="Download ZIP"></a>
+<a href="https://github.com/Kian-hdr/isolinear-memory/releases/download/v0.8.0/isolinear-memory-0.8.0.zip"><img src="docs/assets/downloads/download_1.svg" width="240" height="48" alt="Download ZIP"></a>
 </p>
 
-[toolkit ZIP · v0.7.2](https://github.com/Kian-hdr/isolinear-memory/releases/download/v0.7.2/isolinear-memory-0.7.2.zip)
+[toolkit ZIP · v0.8.0](https://github.com/Kian-hdr/isolinear-memory/releases/download/v0.8.0/isolinear-memory-0.8.0.zip)
 
-[Release notes](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.7.2)
+[Release notes](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.8.0)
 
 [Get started](#get-started) · [How it works](#how-it-works) ·
 [Knowledge graph](#the-knowledge-graph) · [Devices and access](#devices-and-access) ·
@@ -49,7 +49,7 @@ original notes with generated summaries.
 
 ## Get started
 
-Isolinear Memory **0.7.2** requires Python **3.11+**. The runtime supports macOS,
+Isolinear Memory **0.8.0** requires Python **3.11+**. The runtime supports macOS,
 Linux and Windows. POSIX command launchers are supplied for macOS/Linux; Windows
 can invoke the verified `.pyz` with Python. Automatic capture installation is
 supplied for macOS; other systems can use manual capture or their own scheduler.
@@ -74,19 +74,41 @@ supplied for macOS; other systems can use manual capture or their own scheduler.
 ### Manual installation
 
 Download the runtime and external `SHA256SUMS` from the
-[0.7.2 release](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.7.2).
+[0.8.0 release](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.8.0).
 Verify the downloaded runtime before executing it, then follow the
 [installation instructions](docs/INSTALL.md). Keep the prior package for rollback.
 
 After installing the command, a new empty personal folder can be initialized with:
 
 ```bash
-isolinear-memory setup "/path/to/selected-folder" --vault-type personal
+isolinear-memory setup "/path/to/selected-folder" --folder-profile personal
 ```
 
 Use a real selected path. For an existing project, resume its binding and profile;
 do not initialize another identity or reorganize its files. Setup does not create
 cloud accounts, grant sharing access or configure a phone backend.
+
+### Global and project memory folders
+
+A project memory folder keeps its original notes, identity, access and history.
+A global memory folder holds general notes and searches its explicitly connected
+project memory folders. Connections are stored in the private device binding.
+Use existing authorized project bindings, never a parent directory scan.
+
+```bash
+isolinear-memory setup "/path/to/global-memory" --memory-scope global --folder-profile personal
+isolinear-memory setup "/path/to/project-memory" --memory-scope project
+isolinear-memory connect-memory "/path/to/global-memory" --folder "/path/to/project-memory"
+isolinear-memory recall "/path/to/global-memory" "specific search terms" --max-bytes 8192
+isolinear-memory connected-memory "/path/to/global-memory"
+isolinear-memory disconnect-memory "/path/to/global-memory" --project-id PROJECT_ID
+```
+
+Use the existing explicit state paths with `--state-dir` and `--folder-state`
+when a binding uses them. Global hits include a `source_id` and source name;
+pass that ID as `--source-id` when expanding a connected source with `show`.
+Project searches and capture remain local. Disconnecting a project removes its
+results from subsequent global searches without deleting any memory or history.
 
 ## How it works
 
@@ -138,7 +160,7 @@ private device state. Local-only use needs no folder provider.
 A fresh chat can resume from that authored handoff. Shared files do not transfer
 an agent's live conversation context by themselves.
 
-## Retrieve evidence without loading the whole vault
+## Retrieve evidence without loading the whole memory folder
 
 `recall` returns small source-linked hits. Its default limit is five hits and a
 2 KiB response budget. Each hit identifies the source path, heading, exact lines,
@@ -411,10 +433,11 @@ See [provider guidance](docs/PROVIDERS.md) for platform and delivery details.
 - Person/agent labels are asserted attribution, not authenticated identity.
 - Original Markdown remains readable in other editors. Obsidian is optional; Git
   can continue to manage code and reviews independently.
-- Existing format-3 projects keep `.shared-memory.json`, `.shared-memory/`, their
-  identity and history. `shared-memory` and the older setup-skill name remain
-  compatible entry points. Formats 1/2 retain their historical coordinator workflow
-  until an explicit backed-up migration.
+- Format-3 folders use `.isolinear-memory.json` and `.isolinear-memory/`. Upgrades
+  preserve identities and history. Coordinate existing writers and older devices
+  before upgrading shared provider metadata. Existing legacy entry points remain
+  available for compatible managed upgrades. Formats 1/2 require their explicit
+  backed-up workflow conversion.
 - Token savings depend on the task. JSON, hashes, receipts and discovery have
   overhead. [Measured fixtures](docs/CROSS-DEVICE-OPTIMIZATION.md) and
   [validation evidence](VALIDATION.md) distinguish reference tokens from total

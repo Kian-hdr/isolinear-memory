@@ -1,5 +1,59 @@
 # Validation record
 
+## 0.8.0 memory folder modernization, December 21, 2026
+
+At candidate revision `e9b4f1d83747ccef7d68448e14fb47a120ee2317`, the local
+Python 3.13.15 product suite collected 656 tests, passed 635, and skipped 21
+platform or environment-specific cases. The pinned optional MCP SDK was installed
+in the test environment. Toolkit tests passed 59, doctor tests passed seven,
+and the 12 generated Mermaid blocks matched the editable files.
+
+The exact 0.7.2 package created a fictional default-state memory folder with two
+revisions. The candidate's normal setup and repeated setup retained exact Markdown,
+manifest, history and private binding bytes, event hashes, and the legacy state
+locator. A separate isolated macOS launchd trial installed both verified packages,
+retired the older managed service, moved its private capture and standard state,
+verified healthy canonical capture and launcher versions, and removed the test
+service. A real process-exit test and interruption, conflict, concurrent-writer,
+read-only, incomplete-history and global-source revocation fixtures passed. No
+production memory folder was enrolled or used as a test source.
+
+### Measured local synthetic workloads
+
+Nine alternating baseline and candidate trials on macOS/Python 3.13.15, with
+100 fictional notes per folder, used the identical setup, sync, edit and retrieval
+operations. The raw [paired results](benchmarks/memory_folder_pair_results_0.8.0.json)
+include exact package hashes, p50/p95 wall time, CPU time, peak RSS and OS-reported
+block I/O. Block counters were zero on this cached local workload, so physical
+storage throughput is unmeasured. The test asserts event counts and current source
+text for each run. Global search is a new workload over three 100-note folders.
+
+| Workload | 0.7.2 median ms | Candidate median ms | Change |
+| --- | ---: | ---: | ---: |
+| Startup | 155.39 | 157.60 | +1.4% |
+| Cold setup | 331.79 | 270.40 | -18.5% |
+| Warm setup | 259.40 | 229.24 | -11.6% |
+| Warm sync | 220.56 | 205.97 | -6.6% |
+| Full sync | 256.35 | 226.95 | -11.5% |
+| Incremental capture | 224.10 | 209.34 | -6.6% |
+| Cold exact index | 197.01 | 192.25 | -2.4% |
+| Warm exact | 158.08 | 158.76 | +0.4% |
+| Full hybrid refresh | 188.46 | 185.30 | -1.7% |
+| Warm hybrid | 160.16 | 163.85 | +2.3% |
+
+Absolute global search median times were 261.02 ms cold exact, 169.69 ms warm
+exact and 176.43 ms hybrid. All 13 historical synthetic recall cases matched the
+expected source and answer checks, including edit and deletion freshness. The
+package's source/path safety checks remain in place. These measurements apply to
+the stated fixture and revision; hosted indexes, physical mobile clients and
+provider delivery are outside this local measurement.
+
+Exact clean source and the full distribution also passed a recursive private
+reference/credential-shaped-string review. See the final release checks and
+public GitHub CI for the distributed revision. A coordinated provider upgrade
+requires older writers to be stopped, and formats 1/2 retain explicit backed-up
+workflow conversion.
+
 ## 0.7.1 documentation and skills patch, October 17, 2026
 
 - README and setup prompt were reviewed against the actual CLI and storage

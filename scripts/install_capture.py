@@ -38,7 +38,8 @@ def private(path, project):
     if lower.startswith('//') or any(marker in lower for marker in ('/cloudstorage/', '/mobile documents/', '/nextcloud/', 'onedrive', 'googledrive', 'google drive', 'dropbox')):
         raise ValueError('Private capture/state paths must be outside synchronized or network storage.')
     for parent in (path, *path.parents):
-        if (parent / '.shared-memory.json').exists() or parent.name.casefold() in ('cloudstorage', 'mobile documents', 'nextcloud', 'box'):
+        if any((parent / name).exists() or (parent / name).is_symlink()
+               for name in ('.isolinear-memory.json', '.shared-memory.json')) or parent.name.casefold() in ('cloudstorage', 'mobile documents', 'nextcloud', 'box'):
             raise ValueError('Private capture/state paths must be outside synchronized workspaces.')
     return path
 
@@ -47,7 +48,11 @@ def validate(config):
     project = physical(config['project'])
     state = private(config['state'], project)
     binding_path = state / ('folder/folder.json' if (state / 'connection.json').exists() else 'folder.json')
-    manifest = json.loads(physical(project / '.shared-memory.json').read_text())
+    candidates = [project / name for name in ('.isolinear-memory.json', '.shared-memory.json')]
+    manifests = [path for path in candidates if path.exists() or path.is_symlink()]
+    if len(manifests) != 1:
+        raise ValueError('Expected exactly one existing memory folder manifest; preserve conflicting layouts.')
+    manifest = json.loads(physical(manifests[0]).read_text())
     binding = json.loads(physical(binding_path).read_text())
     if manifest.get('format_version') != 3 or manifest.get('workflow') != 'folder':
         raise ValueError('Automatic capture requires an existing format-3 folder workspace.')
@@ -362,7 +367,22 @@ def run_once(config):
 def plan(args):
     project = physical(args.project)
     identifier = hashlib.sha256(str(project).encode()).hexdigest()[:16]
-    capture = Path.home() / 'Library/Application Support/Shared Memory/Capture' / identifier
+    home = Path.home()
+    current_capture = home / 'Library/Application Support/Isolinear Memory/Capture' / identifier
+    legacy_capture = home / 'Library/Application Support/Shared Memory/Capture' / identifier
+    current_label = 'space.isolinearmemory.capture.' + identifier
+    legacy_label = 'space.sharedmemory.capture.' + identifier
+    launch_agents = home / 'Library/LaunchAgents'
+    def exists(path):
+        return path.exists() or path.is_symlink()
+    current = exists(current_capture) or exists(launch_agents / (current_label + '.plist'))
+    legacy = exists(legacy_capture) or exists(launch_agents / (legacy_label + '.plist'))
+    if current and legacy:
+        raise ValueError('Both automatic capture installations exist; preserve both and reconcile the writer before continuing.')
+    # Status and removal follow the installed binding. Installation retires
+    # a verified legacy writer and moves its private recovery directory first.
+    use_legacy = legacy and not getattr(args, 'install', False)
+    capture, label = (legacy_capture, legacy_label) if use_legacy else (current_capture, current_label)
     if getattr(args, 'status', False) or getattr(args, 'uninstall', False):
         config = json.loads(physical(capture / 'config.json').read_text())
         if config.get('project') != str(project) or config.get('capture') != str(capture):
@@ -373,7 +393,6 @@ def plan(args):
         config = dict(project=str(project), state=str(physical(args.state_dir)),
                   python=str(physical(args.python)), runtime=str(physical(args.runtime)), capture=str(capture), sha256=args.sha256.lower(), interval=args.interval)
         config['project_id'] = validate(config)
-    label = 'space.sharedmemory.capture.' + identifier
     plist = {'Label': label, 'ProgramArguments': [config['python'], str(capture / 'capture.py'),
              '--run-config', str(capture / 'config.json')], 'StartInterval': config.get('interval', args.interval),
              'RunAtLoad': True, 'ProcessType': 'Background', 'Umask': 0o077}
@@ -384,6 +403,78 @@ def launchctl(*args, check=True):
     if sys.platform != 'darwin':
         raise ValueError('LaunchAgent control requires macOS.')
     return subprocess.run(['/bin/launchctl', *args], check=check, capture_output=True, text=True)
+
+
+def retire_legacy_capture(config, destination, target):
+    """Stop and preserve a managed legacy installation before canonical bootstrap."""
+    project = physical(config['project'])
+    identifier = hashlib.sha256(str(project).encode()).hexdigest()[:16]
+    legacy = Path.home() / 'Library/Application Support/Shared Memory/Capture' / identifier
+    label = 'space.sharedmemory.capture.' + identifier
+    plist = destination.parent / (label + '.plist')
+    if not (legacy.exists() or legacy.is_symlink() or plist.exists() or plist.is_symlink()):
+        return
+    legacy = private(legacy, project)
+    current = private(config['capture'], project)
+    if current.exists() or current.is_symlink():
+        raise ValueError('Both automatic capture recovery directories exist; preserve them for reconciliation.')
+    saved = json.loads(physical(legacy / 'config.json').read_text())
+    if (saved.get('project') != str(project) or saved.get('capture') != str(legacy)
+            or saved.get('state') != config['state'] or saved.get('project_id') != config['project_id']):
+        raise ValueError('Legacy capture binding differs from the selected authorized project.')
+    archived = legacy / 'retired-legacy.plist'
+    if plist.is_symlink() or archived.is_symlink():
+        raise ValueError('Refusing a symlink capture service plist.')
+    if plist.exists():
+        original = plistlib.loads(plist.read_bytes())
+        if (original.get('Label') != label or original.get('ProgramArguments', [])[1:] !=
+                [str(legacy / 'capture.py'), '--run-config', str(legacy / 'config.json')]):
+            raise ValueError('Legacy service is not owned by this capture installation.')
+        if archived.exists():
+            raise ValueError('Conflicting legacy service recovery plist; preserve both copies.')
+    service = target + '/' + label
+    if launchctl('print', service, check=False).returncode == 0:
+        if not plist.exists():
+            raise ValueError('Loaded legacy label has no owned plist; reconcile it before upgrade.')
+        launchctl('bootout', service)
+        if launchctl('print', service, check=False).returncode == 0:
+            raise ValueError('Legacy capture service remains loaded; canonical service was not started.')
+    lock_path = physical(legacy / 'run.lock')
+    with lock_path.open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise ValueError('Legacy capture operation has not stopped; retry installation after it finishes.') from error
+        if plist.exists():
+            plist.rename(archived)
+        current.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if current.exists() or current.is_symlink():
+            raise ValueError('Canonical capture destination appeared during upgrade; preserve both.')
+        legacy.rename(current)
+
+
+def relocate_managed_state(config):
+    """Move only the deterministic legacy direct-folder binding; the writer is stopped."""
+    key = hashlib.sha256(os.path.normcase(config['project']).encode()).hexdigest()
+    base = Path.home() / 'Library/Application Support'
+    old = base / 'Shared Memory/projects' / key / 'folder'
+    if Path(config['state']) != old:
+        return config
+    expected = base / 'Isolinear Memory/projects' / key / 'folder'
+    result = subprocess.run([config['python'], config['runtime'], 'relocate-state', config['project'],
+                             '--state-dir', config['state']], capture_output=True, text=True, timeout=60)
+    if result.returncode:
+        raise ValueError('Private state relocation needs recovery; canonical capture was not started.')
+    receipt = json.loads(result.stdout)
+    data = receipt.get('data', {})
+    if not receipt.get('ok') or data.get('project_id') != config['project_id']:
+        raise ValueError('Private state relocation did not verify the original project binding.')
+    resolved = Path(data.get('state_dir', ''))
+    if resolved not in {old, expected}:
+        raise ValueError('Unexpected private state relocation destination; canonical capture was not started.')
+    updated = dict(config, state=str(resolved))
+    validate(updated)
+    return updated
 
 
 def main():
@@ -455,6 +546,7 @@ def main():
             # minutes on cloud-backed roots. Validate binding and package digest
             # now; only a later completed sync can establish capture health.
             validate(config)
+            retire_legacy_capture(config, destination, target)
         capture.mkdir(parents=True, exist_ok=True, mode=0o700)
         os.chmod(capture, 0o700)
         loaded = launchctl('print', service, check=False).returncode == 0
@@ -475,6 +567,7 @@ def main():
                 destination.rename(capture / ('uninstalled-' + str(time.time_ns()) + '.plist'))
             print(json.dumps({'uninstalled': True, 'history_preserved': True, 'private_recovery': str(capture)}))
             return 0
+        config = relocate_managed_state(config)
         destination.parent.mkdir(parents=True, exist_ok=True)
         for name, data in (('capture.py', Path(__file__).read_bytes()), ('config.json', json.dumps(config).encode())):
             path = capture / name

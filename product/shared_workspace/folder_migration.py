@@ -113,7 +113,8 @@ def migrate(root, state, backup_dir, *, apply=False, replan=False):
         raise ProductError(3, 'backup_location', 'Use a separate private backup tree, not the active private state.')
     journal_path = state / 'folder-migration.json'
     journal = workflow.json_file(journal_path) if journal_path.exists() else None
-    manifest_path = root / workflow.MANIFEST
+    from .metadata_paths import manifest_path as resolve_manifest
+    manifest_path = resolve_manifest(root)
     metadata = workflow.json_file(manifest_path) if manifest_path.exists() else None
     if replan:
         if (not journal or journal.get('status') != 'backed_up' or not metadata

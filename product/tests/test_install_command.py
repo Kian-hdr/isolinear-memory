@@ -57,6 +57,14 @@ class LauncherTests(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             legacy = base / 'shared-memory'
+            self.assertFalse(legacy.exists())
+            self.assertEqual(len(json.loads(result.stdout)['launchers']), 1)
+            legacy.write_bytes(canonical.read_bytes())
+            legacy.chmod(0o700)
+            result = subprocess.run([sys.executable, str(script), '--runtime', str(runtime),
+                                     '--sha256', digest, '--destination', str(canonical)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(canonical.read_bytes(), legacy.read_bytes())
             self.assertEqual(len(json.loads(result.stdout)['launchers']), 2)
             for command in (canonical, legacy):

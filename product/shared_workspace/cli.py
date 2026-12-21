@@ -29,7 +29,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def parser() -> argparse.ArgumentParser:
-    result = Parser(prog="isolinear-memory", description="Isolinear Memory selected-folder collaboration and explicit revision delivery. The shared-memory launcher remains compatible.")
+    result = Parser(prog="isolinear-memory", description="Isolinear Memory global and project memory folders with recoverable history.")
     result.add_argument("--bundle", help="Explicit reviewed built directory or package for source-mode execution")
     commands = result.add_subparsers(dest="command", required=True, parser_class=Parser)
     commands.add_parser("version", help="Show exact package identity and build provenance")
@@ -68,7 +68,7 @@ def parser() -> argparse.ArgumentParser:
 
 def capabilities() -> dict:
     return {
-        "product_name": "Isolinear Memory", "legacy_name": "Shared Memory",
+        "product_name": "Isolinear Memory",
         "commands": list(COMMANDS) + list(folder_workflow.COMMANDS) + list(workflow.TEAM_COMMANDS) + list(maintenance.COMMANDS) + list(delivery_workflow.COMMANDS) + list(knowledge_workflow.COMMANDS) + list(coordination_workflow.COMMANDS) + list(graph_rename.COMMANDS) + list(onboarding.COMMANDS),
         "default_workflow": "folder",
         "routine_save_policy": {"completion": "local_file_readback", "cloud_upload_check_required": False,
@@ -147,6 +147,8 @@ def emit_text(command, data):
         if 'retrieval' in data:
             print('retrieval=' + json.dumps(data['retrieval'], ensure_ascii=True, separators=(',', ':')))
         for hit in data['hits']:
+            if 'source_id' in hit:
+                print(f"source={hit['source_name']} project_id={hit['source_id']}")
             print(f"{hit['path']}:{hit['start']}-{hit['end']} sha256={hit['sha256'][:24]}")
             if 'evidence_id' in hit:
                 print(f"evidence_id={hit['evidence_id']} delivery={hit['delivery']}")

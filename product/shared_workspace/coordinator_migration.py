@@ -17,6 +17,7 @@ import uuid
 
 from .engine import Coordinator, canonical, digest, identifier
 from .errors import ProductError
+from .metadata_paths import has_manifest
 from .workflow import private_path
 from .path_safety import absolute_path, unsafe_ancestor
 
@@ -142,7 +143,7 @@ def _arguments(database, expected_project_id, config):
     config = validate_configuration(config)
     path = private_path(database)
     for parent in path.parents:
-        if (parent / ".shared-memory.json").exists() or (parent / ".workspace-project.json").exists():
+        if has_manifest(parent) or (parent / ".workspace-project.json").exists():
             _fail("Authority and backup must be outside project storage.")
     return Coordinator(path), config
 
@@ -216,7 +217,7 @@ def _backup_path(value, engine):
             or not destination.parent.is_dir()):
         _fail("Choose a separate backup below an existing private directory.")
     for parent in destination.parents:
-        if (parent / ".shared-memory.json").exists() or (parent / ".workspace-project.json").exists():
+        if has_manifest(parent) or (parent / ".workspace-project.json").exists():
             _fail("Backup cannot be stored in a shared project.")
     return destination
 

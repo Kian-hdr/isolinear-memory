@@ -1,7 +1,7 @@
 # Feature status and component boundaries
 
-Repository review: October 28, 2026. The latest packaged public runtime is
-[0.7.2](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.7.2).
+Repository review: December 21, 2026. The latest packaged public runtime is
+[0.8.0](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.8.0).
 Documentation on the default branch can be newer than that immutable package.
 
 ## Public runtime
@@ -9,12 +9,13 @@ Documentation on the default branch can be newer than that immutable package.
 | Capability | Public implementation and evidence route |
 | --- | --- |
 | Direct and offline Markdown editing, causal history, conflict recovery | `product/shared_workspace/folder*.py`; [folder contract](../product/FOLDER-CONTRACT.md) |
+| Global and explicitly connected project memory folders | `global_memory.py`; [setup](INSTALL.md) |
 | Team, personal and custom project profiles | `profile_scope.py`; [setup](INSTALL.md) |
 | Exact and optional hybrid retrieval with explicit-link ranking | `recall.py`, `hybrid_recall.py`; [retrieval design](RESEARCH-CROSS-DEVICE.md) |
 | Hash-checked, bounded exact source expansion | `recall.py`; `recall` and `show` CLI help |
 | Complete authored context packets | `context_packet.py`; [context packets](PROGRESSIVE-CONTEXT.md) |
 | Context-local evidence receipts with source revalidation | `evidence_receipts.py`; [receipt contract](EVIDENCE-RECEIPTS.md) |
-| Optional fixed-project, read-only local stdio MCP | `memory_mcp.py`; [MCP setup](MCP.md) |
+| Optional scoped, read-only local stdio MCP | `memory_mcp.py`; [MCP setup](MCP.md) |
 | macOS automatic history capture; manual capture on other platforms | [capture setup](AUTOMATIC-CAPTURE.md) |
 | Verified runtime, source kit, setup skills and icon packages | [installation](INSTALL.md); external release `SHA256SUMS` |
 

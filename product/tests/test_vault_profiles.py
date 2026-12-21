@@ -51,7 +51,7 @@ class VaultProfileTests(unittest.TestCase):
         self.assertIn('Keep factual accuracy', instructions)
         self.assertEqual({p.relative_to(self.root).as_posix() for p in self.root.rglob('README.md')}, {'Notes/README.md', 'Resources/README.md'})
         self.assertEqual(self.setup()['data']['vault_type'], 'personal')
-        self.assertEqual(json.loads((self.root / '.shared-memory.json').read_text())['vault_profile']['type'], 'personal')
+        self.assertEqual(json.loads((self.root / '.isolinear-memory.json').read_text())['vault_profile']['type'], 'personal')
         self.assertEqual(self.setup('--vault-type', 'team', expected=3)['code'], 'vault_profile_mismatch')
         self.assertEqual(self.setup()['data']['project_id'], first['project_id'])
 
@@ -124,7 +124,7 @@ class VaultProfileTests(unittest.TestCase):
     def test_interrupted_initialization_resumes_saved_profile(self):
         original_atomic = folder_module.atomic
         def interrupted(path, data, immutable=False):
-            if path == self.root / '.shared-memory.json':
+            if path == self.root / '.isolinear-memory.json':
                 raise OSError('Synthetic manifest interruption')
             return original_atomic(path, data, immutable=immutable)
         with mock.patch.object(folder_module, 'atomic', side_effect=interrupted):
@@ -132,7 +132,7 @@ class VaultProfileTests(unittest.TestCase):
                 Folder.initialize(self.root, self.state, actor='device', person='Owner', agent='Agent',
                                   vault_profile={'type': 'personal', 'project_folders': []},
                                   initial_files={'Notes/README.md': '# Notes\n'}, materialize_initial=True)
-        self.assertFalse((self.root / '.shared-memory.json').exists())
+        self.assertFalse((self.root / '.isolinear-memory.json').exists())
         result = self.setup()['data']
         self.assertEqual(result['vault_type'], 'personal')
         self.assertTrue((self.root / 'Notes/README.md').exists())
@@ -140,7 +140,7 @@ class VaultProfileTests(unittest.TestCase):
     def test_old_interrupted_initialization_remains_resumable(self):
         original_atomic = folder_module.atomic
         def interrupted(path, data, immutable=False):
-            if path == self.root / '.shared-memory.json':
+            if path == self.root / '.isolinear-memory.json':
                 raise OSError('Synthetic manifest interruption')
             return original_atomic(path, data, immutable=immutable)
         with mock.patch.object(folder_module, 'atomic', side_effect=interrupted):
@@ -151,7 +151,7 @@ class VaultProfileTests(unittest.TestCase):
         intent.pop('vault_profile')
         path.write_text(json.dumps(intent))
         self.assertEqual(self.setup()['data']['vault_type'], 'team')
-        self.assertNotIn('vault_profile', json.loads((self.root / '.shared-memory.json').read_text()))
+        self.assertNotIn('vault_profile', json.loads((self.root / '.isolinear-memory.json').read_text()))
 
     def test_malformed_profiles_are_rejected_in_manifest_and_direct_api(self):
         malformed = ({}, {'type': 'unknown', 'project_folders': []},
@@ -164,7 +164,7 @@ class VaultProfileTests(unittest.TestCase):
                     Folder.initialize(self.root, self.state, actor='device', person='Owner', agent='Agent', vault_profile=profile)
                 self.assertFalse(self.state.exists())
         self.setup()
-        path = self.root / '.shared-memory.json'
+        path = self.root / '.isolinear-memory.json'
         manifest = json.loads(path.read_text())
         manifest['vault_profile'] = {'type': 'unknown', 'project_folders': []}
         path.write_text(json.dumps(manifest))
@@ -172,7 +172,7 @@ class VaultProfileTests(unittest.TestCase):
 
     def test_old_manifest_is_not_reclassified(self):
         self.setup()
-        path = self.root / '.shared-memory.json'
+        path = self.root / '.isolinear-memory.json'
         manifest = json.loads(path.read_text())
         manifest.pop('vault_profile')
         path.write_text(json.dumps(manifest))

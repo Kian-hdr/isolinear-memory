@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Annotated, Literal
 
-from . import PRODUCT_VERSION, context_packet, recall, workflow
+from . import PRODUCT_VERSION, context_packet, recall, workflow, global_memory
 from .errors import ProductError
 from .folder import private_path
 
@@ -18,8 +18,8 @@ SDK_VERSION = '1.30.0'
 PUBLIC_ICON_BASE = f'https://raw.githubusercontent.com/Kian-hdr/isolinear-memory/v{PRODUCT_VERSION}/assets/'
 ALLOWED = {
     'isolinear_search': {'query', 'strategy', 'max_hits', 'max_bytes', 'known_evidence'},
-    'isolinear_fetch': {'path', 'sha256', 'start', 'end', 'max_bytes'},
-    'isolinear_context': {'path', 'heading', 'max_bytes', 'known_evidence'},
+    'isolinear_fetch': {'path', 'sha256', 'start', 'end', 'max_bytes', 'source_id'},
+    'isolinear_context': {'path', 'heading', 'max_bytes', 'known_evidence', 'source_id'},
 }
 DEFAULT_BYTES = {'isolinear_search': 2048, 'isolinear_fetch': 8192, 'isolinear_context': 8192}
 
@@ -124,8 +124,8 @@ def create_server(root: Path, state: Path):
                      strategy: Literal['exact', 'hybrid'] = 'exact',
                      max_hits: Annotated[int, Field(ge=1, le=5, strict=True)] = 5,
                      max_bytes: Bytes = 2048, known_evidence: Known | None = None) -> CallToolResult:
-        """Search this fixed project. Omit receipts normally; [] requests IDs for retained evidence."""
-        return await execute(lambda: recall.recall(
+        """Search this memory folder and its explicit connections if global. Omit receipts normally; [] requests IDs for retained evidence."""
+        return await execute(lambda: global_memory.search(
             root, state, query, strategy=strategy, max_hits=max_hits, max_bytes=max_bytes,
             with_receipts=known_evidence is not None, known_evidence=known_evidence or ()), max_bytes)
 
@@ -134,19 +134,21 @@ def create_server(root: Path, state: Path):
                     sha256: Annotated[str, Field(pattern=r'^(?:[0-9a-f]{24}|[0-9a-f]{64})$', strict=True)],
                     start: Annotated[int, Field(ge=1, strict=True)],
                     end: Annotated[int, Field(ge=1, strict=True)],
-                    max_bytes: Bytes = 8192) -> CallToolResult:
+                    max_bytes: Bytes = 8192,
+                    source_id: Annotated[str, Field(min_length=1, max_length=64, strict=True)] | None = None) -> CallToolResult:
         """Expand 1–80 exact source lines only while the supplied source hash matches."""
-        return await execute(lambda: recall.show(root, path, sha256, start, end,
-                                                max_bytes=max_bytes), max_bytes)
+        return await execute(lambda: global_memory.read_source(root, state, source_id,
+            lambda selected: recall.show(selected, path, sha256, start, end, max_bytes=max_bytes)), max_bytes)
 
     @server.tool(name='isolinear_context', annotations=read, structured_output=False)
     async def context(path: PathName,
                       heading: Annotated[str, Field(min_length=1, max_length=160, strict=True)] | None = None,
-                      max_bytes: Bytes = 8192, known_evidence: Known | None = None) -> CallToolResult:
+                      max_bytes: Bytes = 8192, known_evidence: Known | None = None,
+                      source_id: Annotated[str, Field(min_length=1, max_length=64, strict=True)] | None = None) -> CallToolResult:
         """Read complete instructions/index/selected section, or fail without partial context. Reset receipts after context loss."""
-        return await execute(lambda: context_packet.context(
-            root, path, heading, max_bytes=max_bytes,
-            with_receipts=known_evidence is not None, known_evidence=known_evidence or ()), max_bytes)
+        return await execute(lambda: global_memory.read_source(root, state, source_id,
+            lambda selected: context_packet.context(selected, path, heading, max_bytes=max_bytes,
+            with_receipts=known_evidence is not None, known_evidence=known_evidence or ())), max_bytes)
 
     return server
 

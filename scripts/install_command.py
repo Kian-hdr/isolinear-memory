@@ -71,8 +71,9 @@ def main():
         p.error('Interpreter shebang requires a path without spaces; choose a compatible interpreter.')
     data = launcher(python, runtime, a.sha256).encode()
     targets = [target]
-    if not a.no_legacy_alias and target.name != 'shared-memory':
-        targets.append(target.with_name('shared-memory'))
+    legacy = target.with_name('shared-memory')
+    if not a.no_legacy_alias and target.name != 'shared-memory' and (legacy.exists() or legacy.is_symlink()):
+        targets.append(legacy)
     observed = {}
     for destination in targets:
         if destination.is_symlink() or destination.parent.resolve() != destination.parent:

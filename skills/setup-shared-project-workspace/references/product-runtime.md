@@ -1,9 +1,9 @@
 # Product runtime and format routing
 
-This guide targets Isolinear Memory 0.7.2, formerly Shared Memory, with direct shared-folder editing. Use Python 3.11+ and
+This guide targets Isolinear Memory 0.8.0, with direct shared-folder editing. Use Python 3.11+ and
 an exact verified `.pyz`. The version-specific release is
-[v0.7.2](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.7.2); execute
-`isolinear-memory-0.7.2.pyz` only when actually supplied/present and verified against
+[v0.8.0](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.8.0); execute
+`isolinear-memory-0.8.0.pyz` only when actually supplied/present and verified against
 external `SHA256SUMS`. An explicitly provided reviewed candidate is separate from
 a published release. Verify before execution, then check `version` and the command help needed. Install it in private immutable tools storage using `install-package`.
 This skill is not the runtime and must not silently substitute the advisory tracker.
@@ -17,15 +17,16 @@ optional inputs include `--state-dir`, `--actor`, `--person`, `--agent`,
 Google Drive, iCloud, OneDrive, Nextcloud or an explicitly selected self-hosted route.
 These flags record intent and local binding, not account authentication or receipt.
 
-Vault profiles, supported since 0.6.0, seed team, personal or project layouts only in an
+Memory folder profiles, supported since 0.6.0, seed team, personal or project layouts only in an
 entirely empty folder. See [vault profiles](vault-profiles.md) for selection and
 custom project folders. Runtimes before profile support retain their Raw/Wiki/Output
 empty-folder seed; inspect setup help and pre-create designed notes before legacy setup.
 Existing content, hidden files or empty directories prevent automatic scaffolding.
 Setup never reorganizes existing workspaces. Join and resume retain their content.
 
-Metadata/history lives in `.shared-memory.json` and `.shared-memory/` with the
-project. Per-device baseline/config/recovery stays private outside shared storage.
+New format-3 metadata/history lives in `.isolinear-memory.json` and `.isolinear-memory/`
+with the memory folder. Existing legacy paths are upgraded recoverably after
+compatible writers are coordinated. Per-device baseline/config/recovery stays private outside shared storage.
 Default state is a per-root application-data directory with a `folder` child; use
 the returned `state_dir` for exact discovery. Do not copy another person's baseline.
 Keep provider/OS permissions and explicit read-only bindings intact.

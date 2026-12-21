@@ -19,7 +19,7 @@ from shared_workspace.errors import ProductError
 
 def transport(source, target):
     """Synthetic file delivery only; no server or authority substitutes."""
-    for path in (source.root / '.shared-memory').rglob('*'):
+    for path in (source.shared).rglob('*'):
         if path.is_file():
             destination = target.root / path.relative_to(source.root)
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -287,7 +287,7 @@ print(json.dumps({'readiness': result['readiness'], 'timeouts': result['scan_tim
         calls = 0
         def once(path, *args, **kwargs):
             nonlocal calls
-            if Path(path).name == '.shared-memory.json':
+            if Path(path).name == module.MANIFEST:
                 calls += 1
                 if calls == 1:
                     raise ProductError(4, 'folder_partial_file', 'transient')
@@ -296,7 +296,7 @@ print(json.dumps({'readiness': result['readiness'], 'timeouts': result['scan_tim
             self.assertEqual(Folder(one.root, one.state).project_id, one.project_id)
         self.assertEqual(calls, 2)
         def always(path, *args, **kwargs):
-            if Path(path).name == '.shared-memory.json':
+            if Path(path).name == module.MANIFEST:
                 raise ProductError(4, 'folder_partial_file', 'transient')
             return original(path, *args, **kwargs)
         with patch.object(module, 'read_bytes', side_effect=always):
@@ -499,7 +499,7 @@ print(json.dumps({'readiness': result['readiness'], 'timeouts': result['scan_tim
         one = self.create()
         event_id = one.status()['heads']['Note.md'][0]
         local = one.state / 'events' / (event_id + '.json')
-        provider = one.root / '.shared-memory/events' / (event_id + '.json')
+        provider = one.shared / 'events' / (event_id + '.json')
         local.unlink()
         real = module.read_bytes
         gate = threading.Event()
@@ -534,7 +534,7 @@ print(json.dumps({'readiness': result['readiness'], 'timeouts': result['scan_tim
     def test_provider_duplicate_uses_private_copy_but_full_status_audits_bytes(self):
         one = self.create()
         event_id = one.status()['heads']['Note.md'][0]
-        provider = one.root / '.shared-memory/events' / (event_id + '.json')
+        provider = one.shared / 'events' / (event_id + '.json')
         original = provider.read_bytes()
         provider.write_bytes(b'[' + original[1:])  # same size, invalid provider copy
         result = one.sync()
