@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="48" viewBox="0 0 240 48" role="img" aria-label="Install Prompt">
+ <rect x=".5" y=".5" width="239" height="47" rx="9" fill="#30363D"/>
+ <g fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"><rect x="15" y="13" width="13" height="17" rx="2"/><path d="M28 18h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H21a2 2 0 0 1-2-2v-2"/></g>
+ <text x="42" y="30" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="650">Install Prompt</text>
+</svg>
