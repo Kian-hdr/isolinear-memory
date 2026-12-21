@@ -111,7 +111,8 @@ def capabilities() -> dict:
                              "TEAM-10": "live_provider_not_run", "TEAM-11": "mixed_os_not_run"},
         "content_modes": {"default": "legacy", "opt_in": "markdown", "markdown_manifest_format": 2,
                           "required_accepted_paths_preserved": True, "authority_version_handshake": False},
-        "release_status": "release", "stable_v1": False,
+        "release_status": "release", "stable_local_core": True, "stable_v1": False,
+        "stability_scope": "direct_memory_folders",
         "python": {"minimum": "3.11", "rehearsal_baseline": "3.13"},
         "mixed_os_acceptance": "not_run", "hosted_remote_readiness": "unverified",
     }

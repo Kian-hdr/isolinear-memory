@@ -1,5 +1,24 @@
 # Isolinear Memory readiness
 
+## 1.0.0 direct-folder core release contract
+
+The current product's default is the direct-folder workflow described in
+[the folder contract](../product/FOLDER-CONTRACT.md). 1.0.0 is the versioned
+release of that supported public core. Its qualification requires exact-source
+builds, cross-platform product and toolkit regression (Python 3.11+ for the
+runtime), optional local MCP, captured-history recovery, format-3 upgrade and
+retained historical conversion checks, authorization/isolation checks, artifact
+integrity and independently verified clean installation and upgrade.
+
+The earlier full team/coordinator stable-V1 graduation gates below remain open
+where demonstrated evidence is missing. Live provider receipt, independent
+mixed-device collaboration, physical Obsidian UI and hosted/coordinator operation
+retain their separate acceptance requirements. `stable_local_core` identifies the
+1.0.0 direct-folder scope; `stable_v1` retains the historical full-roadmap meaning
+and remains false. Version 1.0.0 is neither a waiver nor a claim that those gates
+passed. See [validation](../VALIDATION.md) for the exact release evidence.
+
+
 ## Progressive context selective assimilation, development candidate 2026-10-16
 
 Inspected primary source revisions: OpenViking `8d28ffcdbb646a2f8cc1d8176d37d3c0185bc596`, Mnemosyne `87a86a28ac00ee5c9fe26dfa7c2117a96fce4e8f`, Memori `574b1ea3e876f100ef82c37817d603eb7e258e59`. Independent design adaptation only: no upstream code, generated sidecars, model, library or service is imported. OpenViking's AGPL-3.0 code is not copied; Mnemosyne's MIT code is not copied; no Memori backend or reuse rights are assumed from its README.

@@ -1,4 +1,4 @@
-# Isolinear Memory 0.8.0 operating guide
+# Isolinear Memory 1.0.0 operating guide
 
 Isolinear Memory defaults to **direct editing in a shared Markdown folder**.
 New format-3 memory folders use `.isolinear-memory.json` and `.isolinear-memory/`.

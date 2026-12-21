@@ -15,7 +15,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '0.8.0'
+VERSION = '1.0.0'
 
 
 class ReleaseBuildTests(unittest.TestCase):
@@ -189,6 +189,8 @@ class ReleaseBuildTests(unittest.TestCase):
         manifest = json.loads(assets['RELEASE-MANIFEST.json'])
         self.assertEqual(manifest['maturity'], 'release')
         self.assertFalse(manifest['stable_v1'])
+        self.assertTrue(manifest['stable_local_core'])
+        self.assertEqual(manifest['stability_scope'], 'direct_memory_folders')
         self.assertEqual(manifest['source_revision'], self.revision)
         self.assertFalse(manifest['source_dirty'])
         self.assertEqual(manifest['runtime_sha256'], hashlib.sha256(assets[package_name]).hexdigest())

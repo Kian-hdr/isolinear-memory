@@ -174,6 +174,7 @@ def release(output: Path, version: str) -> dict:
     archive(output / f"isolinear-memory-icons-{version}.zip", icons)
     manifest = {
         "release_tag": "v" + version, "maturity": "experimental_alpha" if "-alpha." in version else "release", "stable_v1": False,
+        "stable_local_core": "-alpha." not in version, "stability_scope": "direct_memory_folders",
         "product_name": "Isolinear Memory",
         "legacy_command": "shared-memory", "canonical_command": "isolinear-memory",
         "public_wordmarks": ["isolinear-memory-wordmark-dark.svg", "isolinear-memory-wordmark-light.svg",

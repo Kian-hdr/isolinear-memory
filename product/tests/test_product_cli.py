@@ -86,7 +86,7 @@ class ProductCLITests(unittest.TestCase):
             self.fail('Operational stdout is not exactly one JSON object:\n' + result.stdout + result.stderr)
         self.assertIsInstance(response, dict)
         self.assertEqual(response.get('schema_version'), 1)
-        self.assertEqual(response.get('product_version'), '0.8.0')
+        self.assertEqual(response.get('product_version'), '1.0.0')
         self.assertTrue({'command', 'ok', 'code', 'data', 'warnings'} <= response.keys(), response)
         self.assertIsInstance(response['warnings'], list)
         self.assertEqual(response['ok'], expected == 0, response)
@@ -130,7 +130,7 @@ class ProductCLITests(unittest.TestCase):
         return target
 
     def test_build_identity_and_hashes_cover_actual_package_bytes(self):
-        self.assertEqual(self.build['product_version'], '0.8.0')
+        self.assertEqual(self.build['product_version'], '1.0.0')
         self.assertEqual(self.build['toolkit_version'], '1.3.0')
         self.assertIsInstance(self.build['source_revision'], str)
         self.assertIsInstance(self.build['source_dirty'], bool)
@@ -193,7 +193,7 @@ class ProductCLITests(unittest.TestCase):
         self.assertEqual(meta['format_version'], 1)
         uuid.UUID(meta['project_id'])
         self.assertEqual(meta['mode'], 'local-only')
-        self.assertEqual(meta['product_version'], '0.8.0')
+        self.assertEqual(meta['product_version'], '1.0.0')
         self.assertEqual(meta['toolkit_version'], '1.3.0')
         self.assertEqual(meta['bundle_id'], self.build['bundle_id'])
         tracker = self.project / 'Coordination/project_tracker.py'
@@ -471,6 +471,9 @@ class ProductCLITests(unittest.TestCase):
 
     def test_capabilities_do_not_claim_unsupported_team_gates_passed(self):
         response = self.invoke('capabilities')
+        self.assertTrue(response['data']['stable_local_core'])
+        self.assertFalse(response['data']['stable_v1'])
+        self.assertEqual(response['data']['stability_scope'], 'direct_memory_folders')
         data = response['data']
         text = json.dumps(data).lower()
         for command in ['version', 'create', 'join', 'doctor', 'status', 'work', 'teammate-prompt']:

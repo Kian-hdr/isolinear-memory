@@ -1,4 +1,4 @@
-# Direct-folder contract for Isolinear Memory 0.8.0
+# Direct-folder contract for Isolinear Memory 1.0.0
 
 This is the current default workflow. `ENGINE-CONTRACT.md` describes the explicitly
 retained historical coordinator, not the rules for ordinary folder editing.
