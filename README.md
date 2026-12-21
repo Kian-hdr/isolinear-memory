@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+<a href="SETUP-PROMPT.md#copy-the-install-prompt"><img src="docs/assets/downloads/Install_Prompt.svg" width="240" height="48" alt="Install Prompt — open and copy the complete agent setup prompt"></a>
+</p>
+
+<p align="center">
 <a href="https://github.com/Kian-hdr/isolinear-memory/releases/download/v1.0.0/isolinear-memory-1.0.0.zip"><img src="docs/assets/downloads/download_1.svg" width="240" height="48" alt="Download Isolinear Memory ZIP"></a>
 </p>
 
@@ -38,7 +42,7 @@ Connect up to 32 authorized project folders. A global search identifies each res
 ### Set up with an agent
 
 1. Select the folder that should hold your memory. Keep personal, company and unrelated project scopes separate.
-2. Give an agent with authorized file access the [setup prompt](SETUP-PROMPT.md). It uses the [installation guide](docs/INSTALL.md) and verifies release checksums before running the package.
+2. Open the [Install Prompt](SETUP-PROMPT.md#copy-the-install-prompt), use the code block’s Copy button, and paste it into your agent with authorized file access. It detects your OS, offers standalone or full-experience setup, verifies releases, and follows the [installation guide](docs/INSTALL.md).
 3. For a new empty folder, choose its layout. Existing folders retain their layout, identity and history.
 4. Verify the installed version and an isolated local capture or existing authorized captured change.
 
@@ -68,6 +72,20 @@ Use `connected-memory` to list connections and `disconnect-memory GLOBAL --proje
 1. Retain the original folder, private device state, recovery material and prior package.
 2. Verify and install the versioned runtime and update any managed launcher or capture service according to the [upgrade guide](docs/INSTALL.md).
 3. Coordinate older writers before migrating shared-provider metadata. Existing format-3 folders retain their identities and recoverable history; historical formats 1 and 2 use their separate explicit backed-up conversion.
+
+## Optional companion tools
+
+Use the same selected Markdown memory folder with the tools that suit your workflow. Choose the full experience in the [Install Prompt](SETUP-PROMPT.md#copy-the-install-prompt) to have your agent configure compatible companions.
+
+| Tool | What it adds | Install |
+| --- | --- | --- |
+| **[Obsidian](https://obsidian.md/download)** | Browse and edit notes, follow backlinks and explore document connections in the existing memory folder. | [Download Obsidian](https://obsidian.md/download) and open your selected folder as a vault. |
+| **[Star View](https://github.com/Kian-hdr/star-view)** | Explore your Obsidian notes and links as an interactive 3D galaxy. | In Obsidian 1.13.0+, search for **Star View** in Community plugins, or follow the [plugin's installation guide](https://github.com/Kian-hdr/star-view#install-and-open). Run **Star View: Open graph**. |
+| **[Glancemark](https://github.com/Kian-hdr/glancemark)** | Render Markdown in Finder Quick Look with formatted headings, tables, code, images, diagrams and math. | [Download for Mac](https://github.com/Kian-hdr/glancemark/releases/latest), or use the [Homebrew cask](https://github.com/Kian-hdr/homebrew-glancemark). Open Glancemark once, then select any Markdown file in Finder and press **Space**. The current release requires macOS 14+ on Apple Silicon. |
+| **[Visual Studio Code](https://code.visualstudio.com/docs/languages/markdown)** | Cross-platform Markdown editing and rich preview for users who prefer a code editor. | [Download VS Code](https://code.visualstudio.com/download). |
+| **[Git](https://git-scm.com/downloads)** | Optional versioned review for code or documentation kept in a Git repository. | [Download Git](https://git-scm.com/downloads). |
+
+All companions are optional. Preserve the original notes, links, layout and private Isolinear binding. Star View requires Obsidian; Glancemark supplies Finder preview on supported Macs, without changing the user's preferred editor. Isolinear Memory’s native Markdown workflow works independently.
 
 ## Release qualification
 
