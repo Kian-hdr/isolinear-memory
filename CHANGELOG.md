@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0
+
+- First 1.0 release of the direct Markdown memory folder core. Format-3 folder
+  metadata, private bindings, and portable history remain compatible with 0.8.0.
+- Refresh the README around global and project memory, installation and
+  measurable local behavior. Document the supported core and separate historical
+  coordinator, hosted-provider, and physical-device acceptance limits.
+- Synchronize release, runtime and installation metadata with the 1.0.0 version.
+
 ## 0.8.0
 
 - Add global memory folders and independently connected project memory folders, with

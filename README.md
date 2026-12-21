@@ -1,5 +1,7 @@
 <p align="center"><strong>Isolinear Memory</strong></p>
 
+<p align="center">Persistent, source-linked Markdown memory for people and AI agents.</p>
+
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/isolinear-memory-dark.png">
@@ -7,108 +9,81 @@
 </picture>
 </p>
 
-**Persistent Markdown memory for people and AI agents. Keep the originals. Retrieve the evidence a task needs.**
-
-Isolinear Memory helps an agent pick up a project without replaying its entire
-conversation history. Decisions, sources and current work live in ordinary notes.
-The agent reads the relevant passages, does its work, and updates the existing
-project record. A local runtime captures supported file changes and helps
-reconcile the project copies that are visible on different devices.
-
-The core works offline in selected Markdown memory folders. **Obsidian is optional.**
-Existing Obsidian vaults work with their original notes, wiki links and settings.
-For the legacy tracker, `--obsidian-dashboard` enables the optional Bases dashboard
-during setup. Git and folder providers can remain part of your workflow.
-
 <p align="center">
-<a href="https://github.com/Kian-hdr/isolinear-memory/releases/download/v0.8.0/isolinear-memory-0.8.0.zip"><img src="docs/assets/downloads/download_1.svg" width="240" height="48" alt="Download ZIP"></a>
+<a href="https://github.com/Kian-hdr/isolinear-memory/releases/download/v1.0.0/isolinear-memory-1.0.0.zip"><img src="docs/assets/downloads/download_1.svg" width="240" height="48" alt="Download Isolinear Memory ZIP"></a>
 </p>
 
-[toolkit ZIP · v0.8.0](https://github.com/Kian-hdr/isolinear-memory/releases/download/v0.8.0/isolinear-memory-0.8.0.zip)
+<p align="center"><a href="https://github.com/Kian-hdr/isolinear-memory/releases/tag/v1.0.0">Version 1.0.0</a> · Python 3.11+ · macOS, Linux and Windows</p>
 
-[Release notes](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.8.0)
+<p align="center"><a href="SETUP-PROMPT.md">Set up with an agent</a> · <a href="docs/INSTALL.md">Manual installation</a> · <a href="docs/MCP.md">MCP integration</a></p>
 
-[Get started](#get-started) · [How it works](#how-it-works) ·
-[Knowledge graph](#the-knowledge-graph) · [Devices and access](#devices-and-access) ·
-[Documentation](#documentation)
+Isolinear Memory gives your agents durable access to the knowledge you keep in ordinary Markdown files. A new chat can retrieve relevant decisions, sources and current work without replaying its full conversation history. Notes stay in their original folders, and the runtime captures supported changes in recoverable history.
 
-## What it gives you
+## Global and project memory
 
-- **Durable project context:** authored instructions, an index and canonical notes
-  that a new agent or chat can read.
-- **Source-linked retrieval:** bounded passages with a path, line range and source
-  hash, plus explicit warnings about incomplete coverage.
-- **Recoverable history:** portable causal events and private device recovery state
-  for supported captured changes, including visible conflict handling.
-- **Optional context tools:** complete authored bootstrap packets, receipts for
-  evidence still retained by the caller, and a read-only local MCP adapter.
+| Memory folder | Purpose |
+| --- | --- |
+| **Global memory folder** | Store general knowledge and retrieve from explicitly connected, authorized project folders. |
+| **Project memory folder** | Maintain an independent project's notes, instructions, identity and history. Searches and capture stay within that folder. |
 
-The runtime records files. The agent decides what useful knowledge to write.
-It does not automatically turn every conversation into facts or silently replace
-original notes with generated summaries.
+Connect up to 32 authorized project folders. A global search identifies each result's source and can expand exact current lines by hash. Disconnecting a project removes it from future global search without deleting its notes or history. Each connection uses its existing private device binding.
+
+- **Local and offline:** work in your normal editor, with or without Obsidian. No hosted service is required for local use.
+- **Source-linked retrieval:** exact and optional hybrid search return bounded evidence with source path, line range, hash and coverage diagnostics.
+- **Recoverable change history:** capture supported Markdown edits, reconcile compatible offline changes and retain conflicting versions.
+- **Agent integration:** native file access, a CLI and an optional read-only local MCP adapter provide the same selected-folder boundary.
 
 ## Get started
 
-Isolinear Memory **0.8.0** requires Python **3.11+**. The runtime supports macOS,
-Linux and Windows. POSIX command launchers are supplied for macOS/Linux; Windows
-can invoke the verified `.pyz` with Python. Automatic capture installation is
-supplied for macOS; other systems can use manual capture or their own scheduler.
+### Set up with an agent
 
-### With an agent
-
-1. Select the exact folder that should hold the memory. Keep personal, company and
-   unrelated project scopes separate.
-2. Give an agent with authorized file access the [setup prompt](SETUP-PROMPT.md).
-   It follows the [installation guide](docs/INSTALL.md), verifies release checksums,
-   and preserves an existing project's identity, notes and history.
-3. Choose a profile for a new empty folder. Populated folders keep their layout.
-4. Confirm the installed version and a real local capture result. Routine saves
-   complete with local-file readback; leave cloud upload queues alone.
-
-| New folder profile | Starting layout | Intended use |
-| --- | --- | --- |
-| Team | `Raw/`, `Wiki/`, `Output/` | Shared organizational knowledge and sources |
-| Personal | `Notes/`, `Resources/` | Concise personal notes without manual team registers |
-| Project | Domain folders you choose | A software, research, production or other bounded project |
+1. Select the folder that should hold your memory. Keep personal, company and unrelated project scopes separate.
+2. Give an agent with authorized file access the [setup prompt](SETUP-PROMPT.md). It uses the [installation guide](docs/INSTALL.md) and verifies release checksums before running the package.
+3. For a new empty folder, choose its layout. Existing folders retain their layout, identity and history.
+4. Verify the installed version and an isolated local capture or existing authorized captured change.
 
 ### Manual installation
 
-Download the runtime and external `SHA256SUMS` from the
-[0.8.0 release](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.8.0).
-Verify the downloaded runtime before executing it, then follow the
-[installation instructions](docs/INSTALL.md). Keep the prior package for rollback.
+Download the matching [runtime package](https://github.com/Kian-hdr/isolinear-memory/releases/download/v1.0.0/isolinear-memory-1.0.0.pyz), [source kit](https://github.com/Kian-hdr/isolinear-memory/releases/download/v1.0.0/isolinear-memory-1.0.0.zip) and [SHA256SUMS](https://github.com/Kian-hdr/isolinear-memory/releases/download/v1.0.0/SHA256SUMS). Follow the [checksum-verified installation steps](docs/INSTALL.md). macOS and Linux support the command launcher; Windows can invoke the verified `.pyz` through Python.
 
-After installing the command, a new empty personal folder can be initialized with:
-
-```bash
-isolinear-memory setup "/path/to/selected-folder" --folder-profile personal
-```
-
-Use a real selected path. For an existing project, resume its binding and profile;
-do not initialize another identity or reorganize its files. Setup does not create
-cloud accounts, grant sharing access or configure a phone backend.
-
-### Global and project memory folders
-
-A project memory folder keeps its original notes, identity, access and history.
-A global memory folder holds general notes and searches its explicitly connected
-project memory folders. Connections are stored in the private device binding.
-Use existing authorized project bindings, never a parent directory scan.
+After installation, choose existing, explicitly authorized physical folders and substitute their paths in these commands. Create empty directories first for new folders.
 
 ```bash
 isolinear-memory setup "/path/to/global-memory" --memory-scope global --folder-profile personal
 isolinear-memory setup "/path/to/project-memory" --memory-scope project
 isolinear-memory connect-memory "/path/to/global-memory" --folder "/path/to/project-memory"
 isolinear-memory recall "/path/to/global-memory" "specific search terms" --max-bytes 8192
-isolinear-memory connected-memory "/path/to/global-memory"
-isolinear-memory disconnect-memory "/path/to/global-memory" --project-id PROJECT_ID
 ```
 
-Use the existing explicit state paths with `--state-dir` and `--folder-state`
-when a binding uses them. Global hits include a `source_id` and source name;
-pass that ID as `--source-id` when expanding a connected source with `show`.
-Project searches and capture remain local. Disconnecting a project removes its
-results from subsequent global searches without deleting any memory or history.
+Use `connected-memory` to list connections and `disconnect-memory GLOBAL --project-id PROJECT_ID` to remove one. Where a binding uses explicit private state, supply its original `--state-dir` and `--folder-state`. A global hit includes `source_id`; pass `--source-id` when expanding an individual connected source with `show`.
+
+| New folder profile | Starting layout |
+| --- | --- |
+| Team | `Raw/`, `Wiki/`, `Output/` |
+| Personal | `Notes/`, `Resources/` |
+| Project | Your chosen domain folders |
+
+### Update an existing installation
+
+1. Retain the original folder, private device state, recovery material and prior package.
+2. Verify and install the versioned runtime and update any managed launcher or capture service according to the [upgrade guide](docs/INSTALL.md).
+3. Coordinate older writers before migrating shared-provider metadata. Existing format-3 folders retain their identities and recoverable history; historical formats 1 and 2 use their separate explicit backed-up conversion.
+
+## Release qualification
+
+1.0.0 establishes the supported direct-folder core contract. The current public runtime supports local Markdown editing, history recovery, global and project scope, bounded evidence retrieval, optional local MCP, and checksum-verified installation on macOS, Linux and Windows. The macOS capture installer manages an optional local writer. Other systems can run manual capture or their existing scheduler.
+
+The separate historical coordinator, hosted service, and real provider-delivery and independent-recipient workflows retain their own [readiness criteria](docs/READINESS.md). See [feature status](docs/FEATURE_STATUS.md) and the [validation record](VALIDATION.md) for the exact supported scope and evidence.
+
+Measured improvements originated in 0.8.0 and are retained in 1.0.0. Nine alternating trials on identical 100-note fictional folders recorded these median local latencies against 0.7.2:
+
+| Operation | 0.7.2 | 0.8.0 candidate | Reduction |
+| --- | ---: | ---: | ---: |
+| Cold setup | 331.79 ms | 270.40 ms | 18.5% |
+| Full sync | 256.35 ms | 226.95 ms | 11.5% |
+| Incremental capture | 224.10 ms | 209.34 ms | 6.6% |
+
+See the [reproducible paired measurements](benchmarks/memory_folder_pair_results_0.8.0.json) for the source revisions, p50/p95, resource counters and scope limits. These are local synthetic measurements, with no claim about hosted services or physical-device/provider latency.
 
 ## How it works
 
@@ -465,6 +440,6 @@ committed revision through `scripts/build_release.py`; each release includes a
 source manifest and external checksums. The [CI workflow](.github/workflows/test.yml)
 covers macOS, Linux and Windows.
 
-[MIT licensed](LICENSE). The name is inspired by
+[MIT licensed](LICENSE). Created by Kian Konrad. The name is inspired by
 [Star Trek's isolinear chips](https://www.startrek.com/en-un/news/below-deck-with-lower-decks-403-move-along).
 [Icon source and exports](assets/README.md).

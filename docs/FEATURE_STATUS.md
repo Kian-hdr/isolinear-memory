@@ -1,8 +1,14 @@
 # Feature status and component boundaries
 
 Repository review: December 21, 2026. The latest packaged public runtime is
-[0.8.0](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.8.0).
+[1.0.0](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v1.0.0).
 Documentation on the default branch can be newer than that immutable package.
+
+## Stable local core (1.0.0)
+
+The stable core is the direct Markdown memory folder contract. Existing format-3
+metadata and history remain compatible with 0.8.0. Historical coordinator and
+hosted/provider deployment gates retain their own acceptance criteria.
 
 ## Public runtime
 
