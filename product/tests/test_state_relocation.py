@@ -47,7 +47,10 @@ class StateRelocationTests(unittest.TestCase):
         self.assertEqual(set(p.name for p in (self.legacy / 'folder').iterdir()), {'folder.json', INTENT})
 
     def test_move_and_repeat_preserve_identity_and_legacy_locator(self):
-        folder = relocate(Folder(self.root, self.legacy / 'folder'))
+        stale = Folder(self.root, self.legacy / 'folder')
+        folder = relocate(stale)
+        with self.assertRaises(ProductError):
+            stale.sync()
         self.assertEqual(folder.state, self.current / 'folder')
         self.assert_preserved()
         relocate(Folder(self.root, self.legacy / 'folder'))

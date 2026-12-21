@@ -100,6 +100,13 @@ def _finish(root, current, legacy, intent):
         conflict()
 
 
+def pending(folder):
+    if not present(folder.state / INTENT):
+        return False
+    current, legacy = _locations(folder.root)
+    return folder.state == legacy / 'folder'
+
+
 def automatic_relocation_safe(folder):
     current, legacy = _locations(folder.root)
     if folder.state == current / 'folder':
@@ -127,7 +134,7 @@ def relocate(folder):
     current, legacy = _locations(folder.root)
     if folder.state == current / 'folder':
         if present(folder.state / INTENT) and not present(legacy / 'folder' / INTENT):
-            with folder._lock():
+            with folder._lock(allow_pending_relocation=True):
                 intent = parse(read_bytes(folder.state / INTENT, 65536))
                 _finish(folder.root, current, legacy, intent)
         return folder
@@ -136,17 +143,27 @@ def relocate(folder):
     if set(path.name for path in legacy.iterdir()) != {'folder'}:
         return folder  # Historical coordinator authority or another owner remains.
     folder._writable()
-    with folder._lock():
-        folder._baseline()
-        marker = folder.state / INTENT
-        intent = {'format': 1, 'root': str(folder.root), 'project_id': folder.project_id,
-                  'binding_sha256': digest(folder.config)}
-        atomic(marker, canonical(intent), immutable=True)
+    def move(intent):
         if present(current):
             conflict()
+        _binding(folder.state, folder.root, intent)
         current.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
         legacy.rename(current)
         fsync_dir(current.parent)
         fsync_dir(legacy.parent)
         _finish(folder.root, current, legacy, intent)
+
+    with folder._lock(allow_pending_relocation=True):
+        folder._baseline()
+        marker = folder.state / INTENT
+        intent = {'format': 1, 'root': str(folder.root), 'project_id': folder.project_id,
+                  'binding_sha256': digest(folder.config)}
+        atomic(marker, canonical(intent), immutable=True)
+        if os.name != 'nt':
+            move(intent)
+    # Windows cannot rename a directory while the existing lock handle is
+    # open. Current writers reject the durable pending intent; the explicit
+    # coordinated upgrade requires older writers to have stopped already.
+    if os.name == 'nt':
+        move(intent)
     return Folder(folder.root, current / 'folder')

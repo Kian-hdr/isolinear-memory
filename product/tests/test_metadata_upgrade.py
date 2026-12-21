@@ -120,6 +120,20 @@ Folder(sys.argv[1], sys.argv[2]).sync(coordinated_upgrade=os.name == 'nt')
         folder.sync(coordinated_upgrade=True)
         self.assert_preserved()
 
+    @unittest.skipUnless(sys.platform == 'darwin', 'macOS legacy capture binding')
+    def test_known_legacy_capture_prevents_uncoordinated_upgrade(self):
+        from hashlib import sha256
+        home = self.root.parent / 'fixture-home'
+        key = sha256(str(self.root).encode()).hexdigest()[:16]
+        capture = home / 'Library/Application Support/Shared Memory/Capture' / key
+        capture.mkdir(parents=True)
+        with patch.object(Path, 'home', return_value=home):
+            self.assertEqual(Folder(self.root, self.state).sync()['metadata_upgrade'], 'legacy_retained')
+            self.assertTrue((self.root / LEGACY_MANIFEST).exists())
+            capture.rmdir()
+            Folder(self.root, self.state).sync()
+        self.assert_preserved()
+
     def test_incomplete_history_is_preserved(self):
         invalid = self.root / LEGACY_HISTORY / 'events' / 'incomplete.json'
         invalid.write_text('partial data')

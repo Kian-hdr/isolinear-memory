@@ -54,3 +54,7 @@ python3 benchmarks/hybrid_recall_pair.py --baseline /path/to/baseline.pyz --cand
 6/8, candidate exact 6/8, candidate hybrid 8/8. This supports the intended retrieval
 behavior on these eight fixtures; it does not establish production reliability,
 semantic search, answer accuracy, cross-platform acceptance or token/cost savings.
+
+## Memory folder modernization
+
+Run `python3 benchmarks/memory_folder_pair.py --baseline BASELINE.pyz --candidate CANDIDATE.pyz --trials 9 --notes 100`. The harness creates disposable fictional notes, alternates matching package runs, checks source freshness and event counts, and reports p50/p95 wall time and macOS resource counters. The new global search is measured with three connected sources. See [0.8.0 paired results](memory_folder_pair_results_0.8.0.json).

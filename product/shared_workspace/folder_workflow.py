@@ -352,6 +352,10 @@ def setup(args):
         for field in ('actor', 'person', 'agent'):
             if getattr(args, field, None) and saved.get('author', {}).get(field) != getattr(args, field):
                 raise ProductError(3, 'identity_mismatch', 'Keep this device identity or use a separate private state directory.')
+        from .state_relocation import pending, relocate, automatic_relocation_safe
+        if pending(folder) and (automatic_relocation_safe(folder) or getattr(args, 'coordinated_metadata_upgrade', False)):
+            folder = relocate(folder)
+            state = folder.state
         if (state / 'initialization.json').exists():
             folder = Folder.initialize(root, state, **saved['author'], provider=item['provider'], project_id=item['project_id'])
         elif not (state / 'baseline.json').exists():

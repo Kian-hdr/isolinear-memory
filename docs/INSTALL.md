@@ -46,6 +46,8 @@ For synchronized provider folders or Windows legacy metadata, update and quiesce
 all writers and confirm compatibility before running
 `isolinear-memory sync PROJECT --state-dir PRIVATE_STATE --coordinated-metadata-upgrade`.
 Otherwise the old layout remains operational and reports the pending action.
+On macOS, a recognized older managed capture installation must first be retired
+by the updated capture installer; ordinary setup leaves its metadata intact.
 A conflicting or incomplete history is retained for reconciliation. Resume an
 interrupted migration using its original private binding. Do not create another
 identity, delete old metadata, or reopen the folder using an incompatible older

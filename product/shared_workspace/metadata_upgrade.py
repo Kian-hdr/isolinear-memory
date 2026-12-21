@@ -1,6 +1,7 @@
 """Recoverable format-3 metadata rename for an already bound local folder."""
 from hashlib import sha256
 import os
+import sys
 from pathlib import Path
 
 from .metadata_paths import HISTORY, LEGACY_HISTORY, LEGACY_MANIFEST, MANIFEST, manifest_path, present
@@ -8,6 +9,16 @@ from .metadata_paths import HISTORY, LEGACY_HISTORY, LEGACY_MANIFEST, MANIFEST, 
 JOURNAL = 'metadata-upgrade.json'
 INITIALIZATION = 'initialization.json'
 ARCHIVED_INITIALIZATION = 'metadata-upgrade-initialization.json'
+
+
+def managed_legacy_capture(root):
+    """A recognized older managed writer must be retired by its installer first."""
+    if sys.platform != 'darwin':
+        return False
+    key = sha256(str(root).encode()).hexdigest()[:16]
+    home = Path.home()
+    return (present(home / 'Library/Application Support/Shared Memory/Capture' / key)
+            or present(home / 'Library/LaunchAgents' / ('space.sharedmemory.capture.' + key + '.plist')))
 
 
 def _initialization(state):
@@ -100,7 +111,7 @@ def upgrade_locked(folder, *, coordinated=False):
         return
     # Moving a synchronized provider directory while another device still uses
     # the old names is not a qualified migration. Keep that layout operational.
-    if (folder.manifest['provider'] != 'local' or os.name == 'nt') and not coordinated and not present(journal):
+    if (folder.manifest['provider'] != 'local' or os.name == 'nt' or managed_legacy_capture(root)) and not coordinated and not present(journal):
         return
     folder._writable()
     if not (root.stat().st_mode & 0o222 and os.access(root, os.W_OK)):

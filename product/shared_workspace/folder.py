@@ -478,7 +478,22 @@ class Folder:
         return folder
 
     @contextlib.contextmanager
-    def _lock(self):
+    def _lock(self, *, allow_pending_relocation=False):
+        from .state_relocation import pending, resolve
+        # Acquire the stable local directory lock before touching a private
+        # path that another current writer may be relocating.
+        with self._root_writer_lock():
+            if resolve(self.root, self.state) != self.state:
+                fail('state_relocated', 'Private state moved; reopen this memory folder before writing.', 4)
+            if not allow_pending_relocation and pending(self):
+                fail('state_relocation_pending', 'Resume relocate-state with the original binding before writing.', 4)
+            with self._private_writer_lock():
+                if not allow_pending_relocation and pending(self):
+                    fail('state_relocation_pending', 'Resume relocate-state with the original binding before writing.', 4)
+                yield
+
+    @contextlib.contextmanager
+    def _private_writer_lock(self):
         with io_phase('lock_prepare'):
             safe(self.state)
             self.state.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -508,8 +523,7 @@ class Folder:
                         fail('lock_timeout', 'Private folder state remained busy; retry after the other operation finishes.', 5)
                     time.sleep(LOCK_POLL_SECONDS)
             try:
-                with self._root_writer_lock():
-                    yield
+                yield
             finally:
                 with io_phase('lock_release'):
                     if os.name == 'nt':
@@ -1252,13 +1266,15 @@ class Folder:
         rename_divergences = self._rename_divergences(events, resolved)
         skipped = getattr(self, '_skipped_paths', {'count': 0, 'samples': []})
         copies = sorted(p for p in local if re.search(r'(?i)(conflicted? copy|conflict[- _]|\(.*conflict.*\))', p))
-        from .metadata_upgrade import JOURNAL
+        from .metadata_upgrade import JOURNAL, managed_legacy_capture
         from .metadata_paths import LEGACY_MANIFEST
         metadata_upgrade = ('recovery_pending' if present(self.state / JOURNAL) else
                             'legacy_retained' if manifest_path(self.root).name == LEGACY_MANIFEST else 'canonical')
         metadata_action = None
         if metadata_upgrade == 'recovery_pending':
             metadata_action = 'Resume sync with the original private binding to verify and finish the saved upgrade intent.'
+        elif metadata_upgrade == 'legacy_retained' and managed_legacy_capture(self.root):
+            metadata_action = 'Update the existing managed capture installation to retire its older writer, then resume capture.'
         elif metadata_upgrade == 'legacy_retained':
             metadata_action = ('Use an authorized writable binding for the upgrade.' if self.config['readonly'] else
                                'Upgrade and stop older writers on every device, then run sync --coordinated-metadata-upgrade.')
