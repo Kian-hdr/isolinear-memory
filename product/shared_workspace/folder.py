@@ -26,7 +26,7 @@ from .errors import ProductError
 from .path_safety import absolute_path, unsafe_ancestor, is_link_or_reparse
 from .engine import validate_path, validate_files, MAX_FILE_BYTES, MAX_SNAPSHOT_BYTES
 from .knowledge import PRIVATE, PRIVATE_FILES
-from .metadata_paths import MANIFEST, HISTORY, MANIFEST_NAMES, HISTORY_NAMES, has_manifest, manifest_path, history_path, present
+from .metadata_paths import MANIFEST, HISTORY, MANIFEST_NAMES, HISTORY_NAMES, has_manifest, manifest_path, present
 from .folder_merge import views
 
 VERSION = 1
@@ -348,7 +348,8 @@ class Folder:
                 or self.config.get('project_id') != self.project_id or type(self.config.get('readonly')) is not bool):
             fail('binding', 'Private device state belongs to another project or folder.')
         identity(**self.config['author'])
-        self.shared = safe(history_path(self.root))
+        from .metadata_upgrade import selected_history
+        self.shared = selected_history(self)
         self._excluded, self._partial = [], []
 
     @classmethod
@@ -1241,6 +1242,8 @@ class Folder:
                 'limitation': LIMITATION}
 
     def _sync_locked(self):
+        from .metadata_upgrade import upgrade_locked
+        upgrade_locked(self)
         self._progress('sync_read_baseline')
         with io_phase('sync_read_baseline'):
             baseline = self._baseline()
