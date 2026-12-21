@@ -52,6 +52,32 @@ class CaptureTests(unittest.TestCase):
         self.assertNotEqual(capture.run_once(self.config), 0)
         self.assertFalse(json.loads((self.logs / 'last-result.json').read_text())['ok'])
 
+    def test_canonical_manifest_and_conflicting_legacy_manifest(self):
+        legacy = self.project / '.shared-memory.json'
+        current = self.project / '.isolinear-memory.json'
+        legacy.rename(current)
+        self.assertEqual(capture.validate(self.config), 'fixture')
+        legacy.write_bytes(current.read_bytes())
+        with self.assertRaisesRegex(ValueError, 'exactly one'):
+            capture.validate(self.config)
+        self.assertTrue(legacy.exists())
+        self.assertTrue(current.exists())
+
+    def test_existing_legacy_service_is_reused_without_new_writer(self):
+        from argparse import Namespace
+        args = Namespace(project=str(self.project), state_dir=str(self.state), python=self.config['python'], runtime=str(self.runtime), interval=60, sha256=self.config['sha256'])
+        with patch.object(Path, 'home', return_value=self.base):
+            current, current_plist, _ = capture.plan(args)
+            self.assertTrue(current_plist['Label'].startswith('space.isolinearmemory.capture.'))
+            legacy = Path(current['capture'].replace('Isolinear Memory', 'Shared Memory'))
+            legacy.mkdir(parents=True)
+            previous, previous_plist, _ = capture.plan(args)
+            self.assertEqual(previous['capture'], str(legacy))
+            self.assertTrue(previous_plist['Label'].startswith('space.sharedmemory.capture.'))
+            Path(current['capture']).mkdir(parents=True)
+            with self.assertRaisesRegex(ValueError, 'Both automatic capture installations'):
+                capture.plan(args)
+
     def test_private_paths_and_symlinks_refused(self):
         with self.assertRaises(ValueError):
             capture.private(self.project / 'state', self.project)

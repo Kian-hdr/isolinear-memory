@@ -38,7 +38,8 @@ def private(path, project):
     if lower.startswith('//') or any(marker in lower for marker in ('/cloudstorage/', '/mobile documents/', '/nextcloud/', 'onedrive', 'googledrive', 'google drive', 'dropbox')):
         raise ValueError('Private capture/state paths must be outside synchronized or network storage.')
     for parent in (path, *path.parents):
-        if (parent / '.shared-memory.json').exists() or parent.name.casefold() in ('cloudstorage', 'mobile documents', 'nextcloud', 'box'):
+        if any((parent / name).exists() or (parent / name).is_symlink()
+               for name in ('.isolinear-memory.json', '.shared-memory.json')) or parent.name.casefold() in ('cloudstorage', 'mobile documents', 'nextcloud', 'box'):
             raise ValueError('Private capture/state paths must be outside synchronized workspaces.')
     return path
 
@@ -47,7 +48,11 @@ def validate(config):
     project = physical(config['project'])
     state = private(config['state'], project)
     binding_path = state / ('folder/folder.json' if (state / 'connection.json').exists() else 'folder.json')
-    manifest = json.loads(physical(project / '.shared-memory.json').read_text())
+    candidates = [project / name for name in ('.isolinear-memory.json', '.shared-memory.json')]
+    manifests = [path for path in candidates if path.exists() or path.is_symlink()]
+    if len(manifests) != 1:
+        raise ValueError('Expected exactly one existing memory folder manifest; preserve conflicting layouts.')
+    manifest = json.loads(physical(manifests[0]).read_text())
     binding = json.loads(physical(binding_path).read_text())
     if manifest.get('format_version') != 3 or manifest.get('workflow') != 'folder':
         raise ValueError('Automatic capture requires an existing format-3 folder workspace.')
@@ -362,7 +367,20 @@ def run_once(config):
 def plan(args):
     project = physical(args.project)
     identifier = hashlib.sha256(str(project).encode()).hexdigest()[:16]
-    capture = Path.home() / 'Library/Application Support/Shared Memory/Capture' / identifier
+    home = Path.home()
+    current_capture = home / 'Library/Application Support/Isolinear Memory/Capture' / identifier
+    legacy_capture = home / 'Library/Application Support/Shared Memory/Capture' / identifier
+    current_label = 'space.isolinearmemory.capture.' + identifier
+    legacy_label = 'space.sharedmemory.capture.' + identifier
+    launch_agents = home / 'Library/LaunchAgents'
+    def exists(path):
+        return path.exists() or path.is_symlink()
+    current = exists(current_capture) or exists(launch_agents / (current_label + '.plist'))
+    legacy = exists(legacy_capture) or exists(launch_agents / (legacy_label + '.plist'))
+    if current and legacy:
+        raise ValueError('Both automatic capture installations exist; preserve both and reconcile the writer before continuing.')
+    # Upgrade the existing managed service in place; never create a second writer.
+    capture, label = (legacy_capture, legacy_label) if legacy else (current_capture, current_label)
     if getattr(args, 'status', False) or getattr(args, 'uninstall', False):
         config = json.loads(physical(capture / 'config.json').read_text())
         if config.get('project') != str(project) or config.get('capture') != str(capture):
@@ -373,7 +391,6 @@ def plan(args):
         config = dict(project=str(project), state=str(physical(args.state_dir)),
                   python=str(physical(args.python)), runtime=str(physical(args.runtime)), capture=str(capture), sha256=args.sha256.lower(), interval=args.interval)
         config['project_id'] = validate(config)
-    label = 'space.sharedmemory.capture.' + identifier
     plist = {'Label': label, 'ProgramArguments': [config['python'], str(capture / 'capture.py'),
              '--run-config', str(capture / 'config.json')], 'StartInterval': config.get('interval', args.interval),
              'RunAtLoad': True, 'ProcessType': 'Background', 'Umask': 0o077}

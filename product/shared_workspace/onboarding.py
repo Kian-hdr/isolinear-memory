@@ -51,7 +51,12 @@ def default_state(root):
     if not base.is_absolute():
         raise ProductError(3, 'state_path_unsafe', 'The platform private-state directory must be absolute; supply --state-dir.')
     key = hashlib.sha256(os.path.normcase(str(root)).encode('utf-8')).hexdigest()
-    return workflow.private_path(base / 'Shared Memory/projects' / key, root)
+    from .metadata_paths import present
+    canonical = workflow.private_path(base / 'Isolinear Memory/projects' / key, root)
+    legacy = workflow.private_path(base / 'Shared Memory/projects' / key, root)
+    if present(canonical) and present(legacy):
+        raise ProductError(4, 'state_conflict', 'Both private memory state locations exist; preserve both and reconcile the original binding.')
+    return legacy if present(legacy) else canonical
 
 
 def mismatch(field):
