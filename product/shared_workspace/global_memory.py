@@ -14,6 +14,8 @@ MAX_CONNECTED = 32
 
 
 def registry(root, state):
+    from .state_relocation import resolve
+    state = resolve(root, state)
     path = state / REGISTRY
     if not present(path):
         return None
@@ -96,6 +98,8 @@ def read_source(root, state, identifier, operation):
 def search(root, state, query, *, max_hits=5, max_bytes=2048, deadline=5.0, **options):
     """Search each current binding, returning only source-checked excerpts."""
     from . import recall
+    from .state_relocation import resolve
+    state = resolve(root, state)
     saved = registry(root, state)
     if saved is None:
         return recall.recall(root, state, query, max_hits=max_hits, max_bytes=max_bytes, deadline=deadline, **options)

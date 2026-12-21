@@ -12,8 +12,10 @@ upgrade. Conflicting layouts and incomplete histories remain available for
 reconciliation. Formats 1/2 retain their historical explicit conversion path.
 
 New installations use canonical launcher, capture and private-state names.
-Existing managed integrations are updated at their recognized original locations
-so another writer is never created for the same folder. Internal historical
+Existing managed capture jobs are stopped, verified and relocated before the
+canonical job starts. Standard legacy private bindings relocate recoverably with
+an identity-checked legacy locator. Explicit custom or historical authority storage
+remains at its original location. Internal historical
 protocol identifiers and old package entry points have compatibility roles and
 must remain available for retained history. See [installation](INSTALL.md).
 

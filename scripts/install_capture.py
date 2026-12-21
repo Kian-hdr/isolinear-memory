@@ -453,6 +453,30 @@ def retire_legacy_capture(config, destination, target):
         legacy.rename(current)
 
 
+def relocate_managed_state(config):
+    """Move only the deterministic legacy direct-folder binding; the writer is stopped."""
+    key = hashlib.sha256(os.path.normcase(config['project']).encode()).hexdigest()
+    base = Path.home() / 'Library/Application Support'
+    old = base / 'Shared Memory/projects' / key / 'folder'
+    if Path(config['state']) != old:
+        return config
+    expected = base / 'Isolinear Memory/projects' / key / 'folder'
+    result = subprocess.run([config['python'], config['runtime'], 'relocate-state', config['project'],
+                             '--state-dir', config['state']], capture_output=True, text=True, timeout=60)
+    if result.returncode:
+        raise ValueError('Private state relocation needs recovery; canonical capture was not started.')
+    receipt = json.loads(result.stdout)
+    data = receipt.get('data', {})
+    if not receipt.get('ok') or data.get('project_id') != config['project_id']:
+        raise ValueError('Private state relocation did not verify the original project binding.')
+    resolved = Path(data.get('state_dir', ''))
+    if resolved not in {old, expected}:
+        raise ValueError('Unexpected private state relocation destination; canonical capture was not started.')
+    updated = dict(config, state=str(resolved))
+    validate(updated)
+    return updated
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('project', nargs='?')
@@ -543,6 +567,7 @@ def main():
                 destination.rename(capture / ('uninstalled-' + str(time.time_ns()) + '.plist'))
             print(json.dumps({'uninstalled': True, 'history_preserved': True, 'private_recovery': str(capture)}))
             return 0
+        config = relocate_managed_state(config)
         destination.parent.mkdir(parents=True, exist_ok=True)
         for name, data in (('capture.py', Path(__file__).read_bytes()), ('config.json', json.dumps(config).encode())):
             path = capture / name

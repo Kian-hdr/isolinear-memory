@@ -41,8 +41,8 @@ def add_commands(commands):
     setup.add_argument('--ca-file')
 
 
-def default_state(root):
-    """No directory is created until workflow validation succeeds."""
+def state_locations(root):
+    """Return deterministic current and historical private storage locations."""
     home = Path.home()
     if sys.platform == 'win32':
         base = Path(os.environ.get('LOCALAPPDATA') or home / 'AppData/Local')
@@ -53,11 +53,20 @@ def default_state(root):
     if not base.is_absolute():
         raise ProductError(3, 'state_path_unsafe', 'The platform private-state directory must be absolute; supply --state-dir.')
     key = hashlib.sha256(os.path.normcase(str(root)).encode('utf-8')).hexdigest()
-    from .metadata_paths import present
     canonical = workflow.private_path(base / 'Isolinear Memory/projects' / key, root)
     legacy = workflow.private_path(base / 'Shared Memory/projects' / key, root)
+    return canonical, legacy
+
+
+def default_state(root):
+    """No directory is created until workflow validation succeeds."""
+    from .metadata_paths import present
+    from .state_relocation import recoverable
+    canonical, legacy = state_locations(root)
     if present(canonical) and present(legacy):
-        raise ProductError(4, 'state_conflict', 'Both private memory state locations exist; preserve both and reconcile the original binding.')
+        if not recoverable(root, canonical, legacy):
+            raise ProductError(4, 'state_conflict', 'Both private memory state locations exist; preserve both and reconcile the original binding.')
+        return canonical
     return legacy if present(legacy) else canonical
 
 

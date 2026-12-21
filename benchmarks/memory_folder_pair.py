@@ -72,6 +72,31 @@ def trial(package, notes):
         return rows
 
 
+def global_trial(package, notes):
+    """Absolute measurement for the new three-folder global search."""
+    with tempfile.TemporaryDirectory(prefix='global-memory-pair-') as directory:
+        base = Path(directory).resolve()
+        home = base / 'home'
+        home.mkdir()
+        env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), XDG_STATE_HOME=str(home / 'state'))
+        bindings = []
+        for index in range(3):
+            root, state = base / f'memory-{index}', base / f'state-{index}'
+            fixture(root, notes)
+            setup, _ = run(package, ['setup', root, '--state-dir', state, '--memory-scope', 'global' if index == 0 else 'project',
+                                     '--actor', f'fixture-{index}', '--person', 'Synthetic', '--agent', 'Benchmark'], env)
+            bindings.append((root, state, setup['project_id']))
+        root, state, _ = bindings[0]
+        for selected, private, _ in bindings[1:]:
+            run(package, ['connect-memory', root, '--state-dir', state, '--folder', selected, '--folder-state', private], env)
+        rows = {}
+        for name, flags in [('global_cold_exact', ['--refresh']), ('global_warm_exact', []), ('global_hybrid', ['--strategy', 'hybrid'])]:
+            result, rows[name] = run(package, ['recall', root, 'cobalt needle', '--state-dir', state, '--max-bytes', '8192', *flags], env)
+            assert {hit['source_id'] for hit in result['hits']} == {identifier for _, _, identifier in bindings}
+            assert all('needle 42' in hit.get('excerpt', '') for hit in result['hits'])
+        return rows
+
+
 def summary(rows):
     result = {}
     for workload in rows[0]:
@@ -96,9 +121,11 @@ def main():
         order = list(packages) if index % 2 == 0 else list(reversed(packages))
         for name in order:
             rows[name].append(trial(packages[name], args.notes))
+    global_rows = [global_trial(packages['candidate'], args.notes) for _ in range(args.trials)]
     print(json.dumps({'platform': sys.platform, 'python': sys.version.split()[0], 'trials': args.trials,
                       'notes': args.notes, 'package_sha256': {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in packages.items()},
-                      'results': {name: summary(samples) for name, samples in rows.items()}}, indent=2))
+                      'results': {name: summary(samples) for name, samples in rows.items()},
+                      'global_candidate_absolute': summary(global_rows)}, indent=2))
 
 
 if __name__ == '__main__':

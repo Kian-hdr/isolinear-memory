@@ -31,8 +31,11 @@ python3 isolinear-memory-0.8.0.pyz install-package isolinear-memory-0.8.0.pyz --
 ```
 
 Substitute actual discovered paths and checksum. Use the returned immutable package
-for `setup PROJECT` and subsequent commands. Existing format-3 projects retain their
-private state; supply `--state-dir` only when required by their existing binding.
+for `setup PROJECT` and subsequent commands. Existing format-3 projects retain their private state. Standard legacy local
+bindings relocate recoverably to the canonical application-data directory when
+no known capture writer is active. The managed capture installer coordinates that
+writer and updates its binding. Existing custom and historical authority paths
+remain where configured. Supply `--state-dir` when required by the saved binding.
 Obsidian vaults work as ordinary Markdown memory folders. Keep the same selected folder
 and private state when updating a format-3 project. Notes, links, attachments,
 editor settings and history remain in place. Projects using the historical
@@ -47,7 +50,8 @@ A conflicting or incomplete history is retained for reconciliation. Resume an
 interrupted migration using its original private binding. Do not create another
 identity, delete old metadata, or reopen the folder using an incompatible older
 runtime. A compatible prior package can be restored only when it supports the
-current metadata layout. See the
+current metadata layout. After coordinating other writers, `relocate-state PROJECT`
+resumes a standard private-state relocation without changing the note hierarchy. See the
 [migration guide](PRODUCT-V1.md) for old formats.
 Version 0.8.0 supports `--folder-profile team|personal|project`
 and repeatable `--project-folder` inputs. Team keeps Raw/Wiki/Output; personal uses

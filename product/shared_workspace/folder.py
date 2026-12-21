@@ -340,7 +340,8 @@ class Folder:
         self.root = safe(Path(root).expanduser())
         if not self.root.is_dir():
             fail('missing', 'Choose an existing physical project folder.', 5)
-        self.state = private_path(state, self.root)
+        from .state_relocation import resolve as resolve_state
+        self.state = resolve_state(self.root, private_path(state, self.root))
         self.manifest = validate_manifest(parse(read_control_bytes(manifest_path(self.root), 65536, 'Workspace manifest')))
         self.project_id = self.manifest['project_id']
         self.config = parse(read_control_bytes(self.state / 'folder.json', 65536, 'Private folder binding'))
@@ -356,7 +357,8 @@ class Folder:
     @checked
     def initialize(cls, root, state, actor, person, agent, provider='local', project_id=None,
                    readonly=False, initial_files=None, migration_origin=None, materialize_initial=False, vault_profile=None):
-        root = safe(Path(root).expanduser()); state = private_path(state, root)
+        from .state_relocation import resolve as resolve_state
+        root = safe(Path(root).expanduser()); state = resolve_state(root, private_path(state, root))
         author = identity(actor, person, agent)
         validate_vault_profile(vault_profile)
         if readonly:
@@ -442,7 +444,8 @@ class Folder:
     @classmethod
     @checked
     def attach(cls, root, state, actor, person, agent, expected_project_id, readonly=False):
-        root = safe(Path(root).expanduser()); state = private_path(state, root)
+        from .state_relocation import resolve as resolve_state
+        root = safe(Path(root).expanduser()); state = resolve_state(root, private_path(state, root))
         manifest = validate_manifest(parse(read_bytes(manifest_path(root), 65536)))
         if manifest['project_id'] != expected_project_id:
             fail('binding', 'Selected folder differs from the expected project identity.')

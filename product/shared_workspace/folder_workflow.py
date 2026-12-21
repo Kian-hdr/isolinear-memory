@@ -11,7 +11,7 @@ from .errors import ProductError
 from . import workflow
 
 COMMANDS = ('sync', 'folder-status', 'history', 'resolve', 'delete', 'rename', 'migrate-folder', 'watch',
-            'recall', 'show', 'context-packet', 'memory-mcp', 'append-row', 'connect-memory', 'disconnect-memory', 'connected-memory')
+            'recall', 'show', 'context-packet', 'memory-mcp', 'append-row', 'connect-memory', 'disconnect-memory', 'connected-memory', 'relocate-state')
 FOLDER_PROVIDERS = ('local', 'google-drive', 'icloud', 'onedrive', 'nextcloud', 'self-hosted')
 
 
@@ -190,6 +190,7 @@ See [[INDEX]] for routing and [[AGENTS]] for the shared workflow.
 def add_commands(commands):
     for name in COMMANDS:
         command = commands.add_parser(name, help={
+            'relocate-state': 'Recoverably relocate a standard legacy private binding after coordinating writers',
             'connect-memory': 'Explicitly connect an authorized project memory folder to this global memory folder',
             'disconnect-memory': 'Disconnect a project memory folder by its project identity',
             'connected-memory': 'List explicitly connected memory folder identities',
@@ -289,6 +290,8 @@ def state_path(args, root):
     selected = workflow.private_path(args.state_dir, root) if getattr(args, 'state_dir', None) else default_state(root)
     if args.command == 'migrate-folder':
         return selected
+    from .state_relocation import resolve as resolve_state
+    selected = resolve_state(root, selected)
     if not getattr(args, 'state_dir', None) or (selected / 'connection.json').exists():
         return workflow.private_path(selected / 'folder', root)
     return selected
@@ -406,6 +409,10 @@ def setup(args):
         global_memory.configure(folder)
     elif scope == 'project' and global_memory.registry(root, state) is not None:
         raise ProductError(4, 'global_binding', 'This binding is already a global memory folder; its connections were preserved.')
+    from .state_relocation import relocate, automatic_relocation_safe
+    if not getattr(args, 'state_dir', None) and automatic_relocation_safe(folder):
+        folder = relocate(folder)
+        state = folder.state
     result = folder.status()
     return {'memory_scope': 'global' if global_memory.registry(root, state) is not None else 'project', 'workflow': 'folder', 'route': route, 'project_id': result['project_id'],
             'folder_profile': vault_type, 'vault_type': vault_type, 'project_folders': project_folders,
@@ -446,6 +453,10 @@ def dispatch(bundle, args):
                                      max_bytes=args.max_bytes)
     root = workflow.selected_root(args.project)
     state = state_path(args, root)
+    if args.command == 'relocate-state':
+        from .state_relocation import relocate
+        folder = relocate(Folder(root, state))
+        return {'project_id': folder.project_id, 'state_dir': str(folder.state)}
     if args.command in {'connect-memory', 'disconnect-memory', 'connected-memory'}:
         from . import global_memory
         folder = Folder(root, state)
