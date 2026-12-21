@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PRODUCT_VERSION = "0.7.2"
+PRODUCT_VERSION = "0.8.0"
 TOOLKIT_VERSION = "1.3.0"
 BOOTSTRAP = r'''import hashlib
 import json
@@ -20,7 +20,7 @@ import zipfile
 
 
 def fail(code, message, exit_code):
-    print(json.dumps({"schema_version": 1, "product_version": "0.7.2",
+    print(json.dumps({"schema_version": 1, "product_version": "0.8.0",
                       "command": sys.argv[1] if len(sys.argv) > 1 else "",
                       "ok": False, "code": code, "message": message,
                       "data": {}, "warnings": []}))
@@ -124,7 +124,7 @@ def build(output: Path, *, source_files: dict[str, bytes] | None = None,
         source_dirty |= any(name not in tracked or tracked[name] != "H" for name in inputs)
     else:
         source_dirty = False
-    metadata = {"product_name": "Isolinear Memory", "legacy_name": "Shared Memory",
+    metadata = {"product_name": "Isolinear Memory",
                 "product_version": PRODUCT_VERSION, "toolkit_version": TOOLKIT_VERSION,
                 "source_revision": source_revision, "source_dirty": source_dirty,
                 "engine_protocol": 1, "bundle_id": bundle_id, "files": files}

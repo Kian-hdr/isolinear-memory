@@ -17,11 +17,11 @@ Set up or update Isolinear Memory in my selected folder.
    project identity, profile, provider, private binding and capture configuration.
    Preserve populated layouts, source files, attachments, instructions, history,
    conflicts, credentials and read-only restrictions. Do not include a parent
-   vault or initialize another identity for an existing project.
+   memory folder or initialize another identity for an existing project.
 
 2. Install a verified release. Follow the published Isolinear Memory installation
    guide, using the same release tag as the downloaded assets:
-   https://github.com/Kian-hdr/isolinear-memory/blob/v0.7.2/docs/INSTALL.md
+   https://github.com/Kian-hdr/isolinear-memory/blob/v0.8.0/docs/INSTALL.md
    Verify the runtime against its external SHA256SUMS before execution. Verify
    any source-kit or skill ZIP against that same external checksum file too.
    Run helper installers only from the matching verified extracted source kit,
@@ -29,17 +29,18 @@ Set up or update Isolinear Memory in my selected folder.
    asset is unavailable or mismatched, report that exact gap; do not substitute
    an unreviewed build. Keep the runtime, private index, baseline, recovery and
    credentials outside shared storage, and retain the prior package for rollback.
-   On macOS/Linux, install checksum-bound isolinear-memory and shared-memory
-   command aliases. On Windows, use compatible Python with the verified package.
+   On macOS/Linux, install the checksum-bound isolinear-memory command and update
+   any existing managed compatible launcher. On Windows, use compatible Python with the verified package.
 
 3. Configure the selected project. For a new empty folder, infer team, personal
    or project scope from my purpose. Team knowledge starts with Raw/Wiki/Output.
    Personal memory uses concise topic notes without manual team contribution
    registers or mandatory verification templates. Project memory uses folders
    designed for its domain, lifecycle, assets and deliverables. Use the supported
-   --vault-type and repeatable --project-folder options. Create meaningful
+   --folder-profile and repeatable --project-folder options. Create meaningful
    AGENTS.md, INDEX.md and a brief/current handoff for a new project. Preserve an
-   existing folder's layout and profile. Formats 1/2 require their documented
+   existing folder's layout and profile. Choose --memory-scope global for general
+   memory with explicit project connections, otherwise project. Formats 1/2 require their documented
    backed-up migration path, never a reset or replacement identity.
 
 4. Keep everyday use simple. Instructions should route agents through AGENTS.md,
@@ -56,8 +57,9 @@ Set up or update Isolinear Memory in my selected folder.
    small authorized note change, or a suitable existing captured change on an
    update, against its local history. Do not invent project facts for the test.
    If capture fails, preserve saved Markdown, report the error once and continue
-   feasible note work. Keep .shared-memory.json, .shared-memory/ and all existing
-   project IDs and history intact.
+   feasible note work. Use the supported verified metadata upgrade; preserve all existing project IDs,
+   note bytes and history. Coordinate compatible writers before shared-provider
+   upgrades. Retain conflicts and pending recovery.
 
 6. Respect access and delivery limits. Use one provider per physical project;
    local capture is not proof of remote receipt. Routine saves finish with local

@@ -1,8 +1,8 @@
-# Install or update Isolinear Memory 0.7.2
+# Install or update Isolinear Memory 0.8.0
 
 This is setup reference, not routine agent context. Preserve the selected workspace,
 private state and previous runtime. Python 3.11+ is required. Download the versioned
-runtime and SHA256SUMS from the [v0.7.2 release](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.7.2).
+runtime and SHA256SUMS from the [v0.8.0 release](https://github.com/Kian-hdr/isolinear-memory/releases/tag/v0.8.0).
 Verify the runtime SHA-256 against its external SHA256SUMS entry before execution.
 If unavailable or mismatched, stop installation; do not substitute an unverified asset.
 
@@ -10,10 +10,10 @@ Choose the matching assets from that same release:
 
 | Asset | When needed |
 | --- | --- |
-| `isolinear-memory-0.7.2.pyz` | The self-contained runtime |
+| `isolinear-memory-0.8.0.pyz` | The self-contained runtime |
 | `SHA256SUMS` | External checksums for downloaded assets |
-| `isolinear-memory-0.7.2.zip` | Versioned source kit, including the launcher and capture installer scripts |
-| `isolinear-memory-skills-0.7.2.zip` | Packaged setup skills for the host agent |
+| `isolinear-memory-0.8.0.zip` | Versioned source kit, including the launcher and capture installer scripts |
+| `isolinear-memory-skills-0.8.0.zip` | Packaged setup skills for the host agent |
 
 Before executing a helper script, download and verify the **source kit ZIP** against
 its external checksum, then extract it to a separate tools/source directory outside
@@ -27,23 +27,39 @@ example spelling here.
 Use the verified package's `version` and `install-package --help`, then:
 
 ```text
-python3 isolinear-memory-0.7.2.pyz install-package isolinear-memory-0.7.2.pyz --sha256 VERIFIED_SHA --tools-dir PRIVATE_TOOLS
+python3 isolinear-memory-0.8.0.pyz install-package isolinear-memory-0.8.0.pyz --sha256 VERIFIED_SHA --tools-dir PRIVATE_TOOLS
 ```
 
 Substitute actual discovered paths and checksum. Use the returned immutable package
 for `setup PROJECT` and subsequent commands. Existing format-3 projects retain their
 private state; supply `--state-dir` only when required by their existing binding.
-Obsidian vaults work as ordinary Markdown folders. Keep the same selected folder
+Obsidian vaults work as ordinary Markdown memory folders. Keep the same selected folder
 and private state when updating a format-3 project. Notes, links, attachments,
 editor settings and history remain in place. Projects using the historical
-exact-bundle workflow should keep their matching package. See the
+exact-bundle workflow should keep their matching package. New direct folders use
+`.isolinear-memory.json` and `.isolinear-memory/`. The local upgrade renames the
+legacy metadata through a verified private intent, preserving exact history bytes.
+For synchronized provider folders or Windows legacy metadata, update and quiesce
+all writers and confirm compatibility before running
+`isolinear-memory sync PROJECT --state-dir PRIVATE_STATE --coordinated-metadata-upgrade`.
+Otherwise the old layout remains operational and reports the pending action.
+A conflicting or incomplete history is retained for reconciliation. Resume an
+interrupted migration using its original private binding. Do not create another
+identity, delete old metadata, or reopen the folder using an incompatible older
+runtime. A compatible prior package can be restored only when it supports the
+current metadata layout. See the
 [migration guide](PRODUCT-V1.md) for old formats.
-Version 0.7.2 supports `--vault-type team|personal|project`
+Version 0.8.0 supports `--folder-profile team|personal|project`
 and repeatable `--project-folder` inputs. Team keeps Raw/Wiki/Output; personal uses
 Notes/Resources; project uses chosen domain folders. See [vault profiles](../skills/setup-shared-project-workspace/references/vault-profiles.md).
 Published older releases may lack these options; inspect setup help and pre-create
 the designed instructions/folder notes before legacy setup. Populated folders are
-not reorganized.
+not reorganized. Use `--memory-scope global` for a general memory folder and
+`--memory-scope project` for independently scoped project memory. Connect a
+previously configured and authorized project using `connect-memory GLOBAL
+--folder PROJECT`; supply `--folder-state` when the connected binding uses an
+explicit private path. `disconnect-memory GLOBAL --project-id ID` removes the
+connection. The selected folder's scope is independent of its note layout.
 
 The versioned source kit includes a POSIX launcher installer (macOS/Linux) and a
 macOS automatic-capture installer. On native Windows, invoke the verified package
@@ -81,9 +97,9 @@ Route only to projects the agent is authorized to open; keep device paths and
 capture-job status out of synchronized project instructions. Verify the rule
 with a nonprivate task that produces a canonical note update without a memory prompt.
 
-The default command locations are ~/.local/bin/isolinear-memory and
-~/.local/bin/shared-memory. Both run the same verified package. An intentional
-single-command installation may use `--no-legacy-alias`.
+The default command location is `~/.local/bin/isolinear-memory`. If an existing
+managed legacy launcher is present, installation updates it to run the same
+verified package. New installations create the canonical launcher only.
 Use an absolute path if that directory is absent from PATH. From the selected
 workspace, `isolinear-memory sync` defaults to the current folder and brief output.
 `--full` restores complete

@@ -42,18 +42,18 @@ def validate_project_folders(folders):
 
 def profile_workspace_files(vault_type, folders):
     if vault_type == 'personal':
-        title = 'Personal vault'
+        title = 'Personal memory folder'
         routes = [('Notes', 'Personal knowledge, decisions and useful notes'),
                   ('Resources', 'Reference material and original sources')]
-        guidance = ('This is a single-person vault. Use simple natural notes. Do not require manual\n'
+        guidance = ('This is a single-person memory folder. Use simple natural notes. Do not require manual\n'
                     'person-agent attribution, change registers, evidence labels, verification templates\n'
                     'or team audit reports. Keep factual accuracy, useful source links, uncertainty when\n'
                     'material, conflict recovery and confidentiality. Runtime causal history remains\n'
                     'available for synchronization and recovery; it is not a manual writing task.\n')
     else:
-        title = 'Project vault'
+        title = 'Project memory folder'
         routes = [(name, 'Project material for ' + name) for name in folders]
-        guidance = ('This vault is scoped to this project and usually shared by its team. Choose domain\n'
+        guidance = ('This memory folder is scoped to this project and usually shared by its team. Choose domain\n'
                     'folders from the actual project purpose, deliverables and working process before\n'
                     'initialization; the generic Knowledge/Planning/Deliverables fallback is only a\n'
                     'starting point. Preserve established folders and do not reorganize existing work\n'
@@ -61,7 +61,7 @@ def profile_workspace_files(vault_type, folders):
                     'Use actual --person and --agent labels and a distinct --actor when binding a teammate;\n'
                     'labels record asserted capture provenance, not authenticated authorship.\n'
                     'Coordinate overlapping writes and preserve source links and factual\n'
-                    'uncertainty where they matter. A vault profile does not change access permissions.\n')
+                    'uncertainty where they matter. A memory folder profile does not change access permissions.\n')
     agents = f'''# {title}
 
 Read INDEX.md, then only relevant notes using bounded topic/path searches.
@@ -72,7 +72,7 @@ appropriate existing note with useful durable decisions, findings, corrections,
 artifact links and next steps. Create and index a note only when no existing home
 fits. Read back touched notes before claiming a save. Keep handoffs concise and
 useful; avoid transcripts, duplicate logs and routine tool narration. Respect
-explicit do-not-save instructions and keep private material in its authorized vault.
+explicit do-not-save instructions and keep private material in its authorized memory folder.
 
 Use native file tools. Preserve existing instructions, hierarchy, attachments and
 unrelated edits. Retain conflicts; resolve factual disagreements against evidence.
@@ -84,7 +84,7 @@ alone: do not inspect apps, queues or upload status, poll, force sync or restart
 clients. Remote source access is appropriate when no local mirror exists; check
 remote delivery only for an explicit delivery/investigation task. Local capture
 is not remote receipt. Report actual read/capture errors once and preserve notes.
-Keep credentials, private runtime state and recovery outside the vault. Respect
+Keep credentials, private runtime state and recovery outside the memory folder. Respect
 read-only grants and OS/provider controls. Preserve .isolinear-memory/ and
 .isolinear-memory.json. One provider per folder.
 '''
@@ -213,6 +213,8 @@ def add_commands(commands):
         command.add_argument('--state-dir', help='Existing private per-device state; otherwise discovered locally')
         if name in {'recall', 'show', 'context-packet', 'append-row'}:
             command.add_argument('--text', action='store_true', help='Concise plain-text output instead of versioned JSON')
+        if name == 'sync':
+            command.add_argument('--coordinated-metadata-upgrade', action='store_true', help='Upgrade legacy provider metadata after all writers and older devices have been coordinated')
         if name == 'connect-memory':
             command.add_argument('--folder', required=True, help='Existing connected project memory folder')
             command.add_argument('--folder-state', help='Existing private binding for the project memory folder')
@@ -301,7 +303,7 @@ def setup(args):
     requested_type = getattr(args, 'vault_type', None)
     requested_folders = validate_project_folders(getattr(args, 'project_folder', None))
     if requested_folders and requested_type != 'project':
-        raise ProductError(2, 'vault_profile', '--project-folder requires --vault-type project.')
+        raise ProductError(2, 'vault_profile', '--project-folder requires --folder-profile project.')
     root = workflow.selected_root(args.project)
     state = state_path(args, root)
     item = metadata(root)
@@ -312,7 +314,7 @@ def setup(args):
     retained = (item or pending_profile or {}).get('vault_profile')
     if retained:
         if requested_type and requested_type != retained['type']:
-            raise ProductError(3, 'vault_profile_mismatch', 'Existing vault profile is preserved; setup does not reclassify it.')
+            raise ProductError(3, 'vault_profile_mismatch', 'Existing memory folder profile is preserved; setup does not reclassify it.')
         if requested_folders and requested_folders != retained.get('project_folders', []):
             raise ProductError(3, 'vault_profile_mismatch', 'Existing project folders are preserved; setup does not reorganize them.')
     elif (item or pending_profile) and (requested_type not in (None, 'team') or requested_folders):
@@ -396,6 +398,8 @@ def setup(args):
                                        initial_files=seeds, materialize_initial=seeds is not None,
                                        vault_profile=vault_profile if not pending else pending.get('vault_profile'), **identity)
             route = 'new_folder'
+    if getattr(args, 'coordinated_metadata_upgrade', False):
+        folder.sync(coordinated_upgrade=True)
     from . import global_memory
     scope = getattr(args, 'memory_scope', None)
     if scope == 'global':
@@ -404,7 +408,7 @@ def setup(args):
         raise ProductError(4, 'global_binding', 'This binding is already a global memory folder; its connections were preserved.')
     result = folder.status()
     return {'memory_scope': 'global' if global_memory.registry(root, state) is not None else 'project', 'workflow': 'folder', 'route': route, 'project_id': result['project_id'],
-            'vault_type': vault_type, 'project_folders': project_folders,
+            'folder_profile': vault_type, 'vault_type': vault_type, 'project_folders': project_folders,
             'state_dir': str(state), 'status': result, 'readiness': result.get('readiness', 'inspect_status'),
             'next': 'Edit notes and verify local readback. Use configured capture, or sync once when absent. Leave background cloud uploads alone.',
             'provider_delivery': 'unverified', 'coordinator_required': False, 'approval_queue': False}
@@ -476,7 +480,7 @@ def dispatch(bundle, args):
     if command in {'folder-status', 'status', 'receipt', 'team-status', 'provider-check'}:
         return folder.status()
     if command == 'sync':
-        return folder.sync()
+        return folder.sync(coordinated_upgrade=args.coordinated_metadata_upgrade)
     if command == 'history':
         return folder.history(args.path)
     if command == 'resolve':
@@ -505,7 +509,7 @@ def brief(data):
     """Bound routine output while preserving every actionable condition count."""
     result = {key: data[key] for key in (
         'project_id', 'workflow', 'readiness', 'readonly', 'provider_delivery',
-        'event_count', 'recovery_pending') if key in data}
+        'event_count', 'recovery_pending', 'metadata_upgrade', 'metadata_upgrade_action') if key in data}
     if data.get('skipped_paths', {}).get('count'):
         result['skipped_paths'] = data['skipped_paths']
     if 'heads' in data:

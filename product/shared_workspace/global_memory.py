@@ -118,7 +118,12 @@ def search(root, state, query, *, max_hits=5, max_bytes=2048, deadline=5.0, **op
             # Revalidate current enrollment and identity before admitting results.
             if source(root, state, identifier) != (selected, private):
                 raise ProductError(4, 'global_source', 'Memory folder binding changed during search.')
-        except (ProductError, OSError):
+        except ProductError as error:
+            if error.code in {'recall_bounds', 'recall_query', 'recall_strategy', 'recall_date', 'recall_budget'}:
+                raise
+            unavailable.append(identifier)
+            continue
+        except OSError:
             unavailable.append(identifier)
             continue
         if response['unavailable']:

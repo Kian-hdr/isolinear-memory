@@ -124,6 +124,49 @@ class CaptureTests(unittest.TestCase):
         result = json.loads((self.logs / 'last-result.json').read_text())
         self.assertIn('SHA-256', result['error'])
 
+    @unittest.skipUnless(capture.fcntl is not None, 'POSIX service retirement lock')
+    def test_legacy_service_retirement_resumes_after_plist_archive(self):
+        import plistlib
+        from argparse import Namespace
+        from subprocess import CompletedProcess
+        args = Namespace(project=str(self.project), state_dir=str(self.state), python=self.config['python'], runtime=str(self.runtime), interval=60, sha256=self.config['sha256'], install=False)
+        with patch.object(Path, 'home', return_value=self.base):
+            current, _, destination = capture.plan(args)
+            legacy = Path(current['capture'].replace('Isolinear Memory', 'Shared Memory'))
+            legacy.mkdir(parents=True)
+            old_config, old_plist, old_destination = capture.plan(args)
+            (legacy / 'config.json').write_text(json.dumps(old_config))
+            (legacy / 'capture.py').write_bytes(b'old runner fixture')
+            old_destination.parent.mkdir(parents=True)
+            old_destination.write_bytes(plistlib.dumps(old_plist))
+            args.install = True
+            config, _, destination = capture.plan(args)
+            self.assertEqual(config['capture'], current['capture'])
+            loaded = True
+            def launch(*arguments, **kwargs):
+                nonlocal loaded
+                if arguments[0] == 'bootout':
+                    loaded = False
+                    return CompletedProcess(arguments, 0)
+                return CompletedProcess(arguments, 0 if loaded else 3)
+            original = Path.rename
+            def interrupt(path, target):
+                if path == legacy:
+                    raise OSError('synthetic interruption before private directory move')
+                return original(path, target)
+            with patch.object(capture, 'launchctl', side_effect=launch):
+                with patch.object(Path, 'rename', interrupt), self.assertRaises(OSError):
+                    capture.retire_legacy_capture(config, destination, 'gui/42')
+                self.assertFalse(loaded)
+                self.assertFalse(old_destination.exists())
+                self.assertTrue((legacy / 'retired-legacy.plist').is_file())
+                capture.retire_legacy_capture(config, destination, 'gui/42')
+            migrated = Path(config['capture'])
+            self.assertFalse(legacy.exists())
+            self.assertEqual(json.loads((migrated / 'config.json').read_text()), old_config)
+            self.assertEqual((migrated / 'capture.py').read_bytes(), b'old runner fixture')
+            self.assertEqual(plistlib.loads((migrated / 'retired-legacy.plist').read_bytes()), old_plist)
+
     def test_status_and_uninstall_plan_survive_missing_runtime_and_state(self):
         from argparse import Namespace
         args = Namespace(project=str(self.project), state_dir=str(self.state), python=self.config['python'], runtime=str(self.runtime), interval=60, sha256=self.config['sha256'])

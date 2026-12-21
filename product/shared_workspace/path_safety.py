@@ -18,10 +18,14 @@ def _raw_absolute(value):
     # Preserve the established, exact macOS system aliases only. Never resolve a
     # user-selected alias before checking its raw components.
     if sys.platform == 'darwin':
-        for alias in ('/var', '/tmp', '/etc'):
-            prefix = Path(alias)
-            if path.is_relative_to(prefix) and prefix.is_symlink() and prefix.resolve() == Path('/private' + alias):
-                return Path('/private' + alias) / path.relative_to(prefix)
+        parts = path.parts
+        # Only the top-level system aliases can match. Comparing components
+        # avoids three ancestor traversals on every ordinary note read.
+        if len(parts) >= 2 and parts[0] == '/' and parts[1] in ('var', 'tmp', 'etc'):
+            prefix = Path('/', parts[1])
+            physical = Path('/private', parts[1])
+            if prefix.is_symlink() and prefix.resolve() == physical:
+                return physical.joinpath(*parts[2:])
     return path
 
 

@@ -1,5 +1,24 @@
 # Isolinear Memory name transition
 
+## Version 0.8.0 format-3 metadata migration
+
+New direct memory folders use `.isolinear-memory.json` and `.isolinear-memory/`.
+Existing local format-3 folders are upgraded through a verified private recovery
+intent during capture. Completed initialization recovery is archived privately;
+older clients must be updated before accessing the upgraded folder. Existing
+provider and Windows layouts remain operational until the operator coordinates
+compatible clients and stops other writers, then runs the documented coordinated
+upgrade. Conflicting layouts and incomplete histories remain available for
+reconciliation. Formats 1/2 retain their historical explicit conversion path.
+
+New installations use canonical launcher, capture and private-state names.
+Existing managed integrations are updated at their recognized original locations
+so another writer is never created for the same folder. Internal historical
+protocol identifiers and old package entry points have compatibility roles and
+must remain available for retained history. See [installation](INSTALL.md).
+
+## Historical 0.5.0 transition
+
 Version 0.5.0 adopts **Isolinear Memory** as the public product name. The
 repository is `Kian-hdr/isolinear-memory`. Verify the versioned release assets
 before installation.

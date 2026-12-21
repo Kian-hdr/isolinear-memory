@@ -41,7 +41,10 @@ and Box path names are rejected, but arbitrary provider locations cannot be infe
 
 The LaunchAgent plist lives in `~/Library/LaunchAgents`. Its private configuration,
 runner and latest result live under
-`~/Library/Application Support/Shared Memory/Capture/<workspace-path-hash>/`.
+`~/Library/Application Support/Isolinear Memory/Capture/<workspace-path-hash>/`.
+Existing managed legacy installations remain at their original private path and
+service label on update, avoiding duplicate writers. The installer refuses an
+ambiguous dual installation.
 Configuration and results are owner-readable/writable; the capture directory is
 owner-only. No credentials or file contents are included in the configuration.
 Previous changed configuration/runner/plist versions are retained in that private

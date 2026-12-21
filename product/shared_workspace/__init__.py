@@ -1,3 +1,3 @@
-"""Shared Memory product CLI, independent of toolkit versioning."""
+"""Isolinear Memory product CLI, independent of toolkit versioning."""
 
-PRODUCT_VERSION = "0.7.2"
+PRODUCT_VERSION = "0.8.0"

@@ -84,6 +84,29 @@ class MemoryMCPTests(unittest.IsolatedAsyncioTestCase):
         digest = hashlib.sha256((self.root / path).read_bytes()).hexdigest()
         return {'path': path, 'sha256': digest, 'start': start, 'end': end, 'max_bytes': max_bytes}
 
+    async def test_global_search_and_fetch_recheck_current_connected_binding(self):
+        from product.shared_workspace.folder import Folder
+        from product.shared_workspace import global_memory
+        global_folder = Folder.initialize(self.root, self.state, 'global', 'Fixture person', 'Fixture agent')
+        global_memory.configure(global_folder)
+        project = self.base / 'connected'
+        (project / 'Wiki').mkdir(parents=True)
+        (project / 'Wiki' / 'Other.md').write_text('Unique synthetic cobalt result.\n')
+        connected = Folder.initialize(project, self.base / 'connected-state', 'project', 'Fixture person', 'Fixture agent')
+        global_memory.manage(global_folder, 'connect', project=project, state=connected.state)
+        server = memory_mcp.create_server(self.root, self.state)
+        response = await server.call_tool('isolinear_search', {'query': 'cobalt result', 'max_bytes': 8192})
+        data = self.decoded(response)['data']
+        hit = next(hit for hit in data['hits'] if hit.get('source_id') == connected.project_id)
+        args = {'source_id': connected.project_id, 'path': hit['path'], 'sha256': hit['sha256'], 'start': hit['start'], 'end': hit['end']}
+        fetched = await server.call_tool('isolinear_fetch', args)
+        self.assertIn('cobalt result', self.decoded(fetched)['data']['excerpt'])
+        global_memory.manage(global_folder, 'disconnect', identifier=connected.project_id)
+        fetched = await server.call_tool('isolinear_fetch', args)
+        self.decoded(fetched, error=True)
+        after = await server.call_tool('isolinear_search', {'query': 'cobalt result', 'max_bytes': 8192})
+        self.assertFalse(self.decoded(after)['data']['hits'])
+
     async def test_three_closed_readonly_tools_without_duplicate_output(self):
         tools = await self.server.list_tools()
         self.assertEqual({tool.name for tool in tools},

@@ -60,6 +60,15 @@ class GlobalMemoryTests(unittest.TestCase):
         after = self.cli('recall', global_root, global_state, 'querytoken', '--max-bytes', '8192')
         self.assertNotIn(a_id, json.dumps(after))
         self.cli('show', global_root, global_state, '--source-id', a_id, '--path', hit['path'], '--sha256', hit['sha256'], '--start', str(hit['start']), '--end', str(hit['end']), success=False)
+        binding_path = b_state / 'folder.json'
+        binding = binding_path.read_bytes()
+        altered = json.loads(binding)
+        altered['author']['actor'] = 'different-actor'
+        binding_path.write_text(json.dumps(altered))
+        revoked = self.cli('recall', global_root, global_state, 'querytoken', '--max-bytes', '8192')
+        self.assertEqual({item['source_id'] for item in revoked['hits']}, {global_id})
+        self.assertIn(b_id, revoked['unavailable_sources'])
+        binding_path.write_bytes(binding)
         manifest = b / '.isolinear-memory.json'
         manifest.rename(b / 'unavailable-manifest.json')
         after = self.cli('recall', global_root, global_state, 'querytoken', '--max-bytes', '8192')

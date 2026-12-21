@@ -590,7 +590,7 @@ def _relative(root, name, *, allowed_roots=None):
     if allowed_roots is None:
         allowed_roots, _ = _profile_scope(root, raw=True, output=True)
     if not name or Path(name).is_absolute() or '\\' in name or any(p in {'', '.', '..'} or p.startswith('.') or p.casefold() in PRIVATE or p.casefold() in PRIVATE_FILES or p.casefold() == 'coordination' for p in name.split('/')):
-        _error('path', 'Use a vault-relative Markdown path without links or traversal.')
+        _error('path', 'Use a memory-folder-relative Markdown path without links or traversal.')
     if not _scope_contains(name, allowed_roots):
         _error('scope', 'Path is outside the selected Markdown memory scope.')
     path = root.joinpath(*name.split('/'))

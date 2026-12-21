@@ -24,7 +24,7 @@ if action == 'init':
     folder.Folder.initialize(project, state, 'process-a', 'Fixture user', 'Fixture agent')
 elif action == 'attach':
     import json
-    identity = json.loads((Path(project)/'.shared-memory.json').read_text())['project_id']
+    identity = json.loads((Path(project)/'.isolinear-memory.json').read_text())['project_id']
     folder.Folder.attach(project, state, 'process-b', 'Fixture user', 'Fixture agent', identity)
 elif action == 'sync':
     folder.Folder(project,state).sync()
@@ -58,7 +58,7 @@ class FolderProcessTests(unittest.TestCase):
         self.assertEqual(value.returncode, 87, value.stdout + value.stderr)
 
     def test_real_process_exit_at_each_initialization_checkpoint_resumes_original_identity(self):
-        for boundary in ('initialization.json', 'folder.json', '.shared-memory.json', 'baseline.json'):
+        for boundary in ('initialization.json', 'folder.json', '.isolinear-memory.json', 'baseline.json'):
             with self.subTest(boundary=boundary), tempfile.TemporaryDirectory(prefix='folder-process-init-') as temporary:
                 root = Path(temporary).resolve(); project = root/'project'; state=root/'private'; project.mkdir()
                 raw=b'# Notes\r\nPreserve direct bytes\r\n'; (project/'Note.md').write_bytes(raw)

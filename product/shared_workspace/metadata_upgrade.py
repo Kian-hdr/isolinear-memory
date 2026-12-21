@@ -18,6 +18,18 @@ def _initialization(state):
     return archived if present(archived) else original
 
 
+def _archive_initialization(folder):
+    from .folder import fsync_dir
+    original = folder.state / INITIALIZATION
+    if present(original):
+        archived = folder.state / ARCHIVED_INITIALIZATION
+        if present(archived):
+            _conflict()
+        folder._baseline()
+        original.rename(archived)
+        fsync_dir(folder.state)
+
+
 def _checkpoint(folder, manifest, history):
     from .folder import canonical, read_bytes, safe
 
@@ -75,7 +87,7 @@ def selected_history(folder):
     return safe(history)
 
 
-def upgrade_locked(folder):
+def upgrade_locked(folder, *, coordinated=False):
     """Run before capture while the existing private writer lock is held."""
     from .folder import atomic, canonical, fail, fsync_dir, parse, read_bytes, validate_manifest
 
@@ -84,10 +96,11 @@ def upgrade_locked(folder):
     manifest = manifest_path(root)
     folder.shared = selected_history(folder)
     if manifest.name == MANIFEST and not present(journal):
+        _archive_initialization(folder)
         return
     # Moving a synchronized provider directory while another device still uses
     # the old names is not a qualified migration. Keep that layout operational.
-    if folder.manifest['provider'] != 'local' and not present(journal):
+    if (folder.manifest['provider'] != 'local' or os.name == 'nt') and not coordinated and not present(journal):
         return
     folder._writable()
     if not (root.stat().st_mode & 0o222 and os.access(root, os.W_OK)):
@@ -112,13 +125,7 @@ def upgrade_locked(folder):
     folder.shared = target
     # Retire the completed initialization intent before the manifest cutover.
     # Older setup binaries must not mistake this binding for unfinished setup.
-    original = folder.state / INITIALIZATION
-    if present(original):
-        archived = folder.state / ARCHIVED_INITIALIZATION
-        if present(archived):
-            _conflict()
-        original.rename(archived)
-        fsync_dir(folder.state)
+    _archive_initialization(folder)
     if manifest.name == LEGACY_MANIFEST:
         target_manifest = root / MANIFEST
         if present(target_manifest):

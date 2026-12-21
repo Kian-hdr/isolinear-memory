@@ -1,4 +1,4 @@
-# Direct-folder contract for Isolinear Memory 0.6.0
+# Direct-folder contract for Isolinear Memory 0.8.0
 
 This is the current default workflow. `ENGINE-CONTRACT.md` describes the explicitly
 retained historical coordinator, not the rules for ordinary folder editing.
@@ -11,13 +11,17 @@ retained historical coordinator, not the rules for ordinary folder editing.
 history and merges compatible text. `folder_workflow.py` exposes the CLI, while
 `folder_migration.py` handles the separate backed-up coordinator conversion.
 
-The selected project's `.shared-memory.json` uses `format_version: 3` and
-`workflow: folder`, with its project UUID and one provider. `.shared-memory/` holds
+The selected memory folder's `.isolinear-memory.json` uses `format_version: 3` and
+`workflow: folder`, with its project UUID and one provider. `.isolinear-memory/` holds
 shared immutable events and conflict observations. Private device state holds
 `folder.json`, baseline, cached history and recovery material; it is not shared.
 No SQLite, session credential or designated integration owner is required in this
 workflow. Older formats must be retained or explicitly migrated, never silently
-reinterpreted by new setup.
+reinterpreted by new setup. The legacy format-3 names remain recognized only
+for compatibility and recoverable upgrade. Provider upgrades require coordinated
+compatible writers; see [installation](../docs/INSTALL.md). Global scope is an
+explicit private registry of connected project bindings, independent of the
+folder layout and existing provider permissions.
 
 Version 0.5.0 introduced optional read-only `recall` and `show` commands. Their private
 SQLite FTS5 index is rebuildable from current Markdown, outside the shared folder;

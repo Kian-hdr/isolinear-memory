@@ -49,7 +49,7 @@ class FolderCLITests(unittest.TestCase):
         first = self.setup('--actor', 'editor-a', '--person', 'Editor', '--agent', 'Normal agent')
         self.assertFalse(first['coordinator_required'])
         self.assertFalse(first['approval_queue'])
-        self.assertEqual(json.loads((self.project / '.shared-memory.json').read_text())['format_version'], 3)
+        self.assertEqual(json.loads((self.project / '.isolinear-memory.json').read_text())['format_version'], 3)
         self.assertEqual((self.project / 'Note.md').read_bytes(), original)
         second = self.setup('--actor', 'editor-a')
         self.assertEqual(first['project_id'], second['project_id'])
@@ -186,12 +186,12 @@ class FolderCLITests(unittest.TestCase):
         before = hashlib.sha256(db.read_bytes()).hexdigest()
         backup = self.base / 'backup'
         self.cli('migrate-folder', self.project, '--state-dir', self.state, '--backup-dir', backup, '--apply')
-        manifest = (self.project / '.shared-memory.json').read_bytes()
+        manifest = (self.project / '.isolinear-memory.json').read_bytes()
         (backup / 'coordinator.sqlite3').write_bytes(b'Disposable tampered backup fixture')
         result = self.cli('migrate-folder', self.project, '--state-dir', self.state,
                           '--backup-dir', backup, '--apply', expected=4)
         self.assertEqual(result['code'], 'migration_backup_invalid')
-        self.assertEqual((self.project / '.shared-memory.json').read_bytes(), manifest)
+        self.assertEqual((self.project / '.isolinear-memory.json').read_bytes(), manifest)
         self.assertEqual(hashlib.sha256(db.read_bytes()).hexdigest(), before)
 
 

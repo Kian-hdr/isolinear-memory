@@ -379,8 +379,10 @@ def plan(args):
     legacy = exists(legacy_capture) or exists(launch_agents / (legacy_label + '.plist'))
     if current and legacy:
         raise ValueError('Both automatic capture installations exist; preserve both and reconcile the writer before continuing.')
-    # Upgrade the existing managed service in place; never create a second writer.
-    capture, label = (legacy_capture, legacy_label) if legacy else (current_capture, current_label)
+    # Status and removal follow the installed binding. Installation retires
+    # a verified legacy writer and moves its private recovery directory first.
+    use_legacy = legacy and not getattr(args, 'install', False)
+    capture, label = (legacy_capture, legacy_label) if use_legacy else (current_capture, current_label)
     if getattr(args, 'status', False) or getattr(args, 'uninstall', False):
         config = json.loads(physical(capture / 'config.json').read_text())
         if config.get('project') != str(project) or config.get('capture') != str(capture):
@@ -401,6 +403,54 @@ def launchctl(*args, check=True):
     if sys.platform != 'darwin':
         raise ValueError('LaunchAgent control requires macOS.')
     return subprocess.run(['/bin/launchctl', *args], check=check, capture_output=True, text=True)
+
+
+def retire_legacy_capture(config, destination, target):
+    """Stop and preserve a managed legacy installation before canonical bootstrap."""
+    project = physical(config['project'])
+    identifier = hashlib.sha256(str(project).encode()).hexdigest()[:16]
+    legacy = Path.home() / 'Library/Application Support/Shared Memory/Capture' / identifier
+    label = 'space.sharedmemory.capture.' + identifier
+    plist = destination.parent / (label + '.plist')
+    if not (legacy.exists() or legacy.is_symlink() or plist.exists() or plist.is_symlink()):
+        return
+    legacy = private(legacy, project)
+    current = private(config['capture'], project)
+    if current.exists() or current.is_symlink():
+        raise ValueError('Both automatic capture recovery directories exist; preserve them for reconciliation.')
+    saved = json.loads(physical(legacy / 'config.json').read_text())
+    if (saved.get('project') != str(project) or saved.get('capture') != str(legacy)
+            or saved.get('state') != config['state'] or saved.get('project_id') != config['project_id']):
+        raise ValueError('Legacy capture binding differs from the selected authorized project.')
+    archived = legacy / 'retired-legacy.plist'
+    if plist.is_symlink() or archived.is_symlink():
+        raise ValueError('Refusing a symlink capture service plist.')
+    if plist.exists():
+        original = plistlib.loads(plist.read_bytes())
+        if (original.get('Label') != label or original.get('ProgramArguments', [])[1:] !=
+                [str(legacy / 'capture.py'), '--run-config', str(legacy / 'config.json')]):
+            raise ValueError('Legacy service is not owned by this capture installation.')
+        if archived.exists():
+            raise ValueError('Conflicting legacy service recovery plist; preserve both copies.')
+    service = target + '/' + label
+    if launchctl('print', service, check=False).returncode == 0:
+        if not plist.exists():
+            raise ValueError('Loaded legacy label has no owned plist; reconcile it before upgrade.')
+        launchctl('bootout', service)
+        if launchctl('print', service, check=False).returncode == 0:
+            raise ValueError('Legacy capture service remains loaded; canonical service was not started.')
+    lock_path = physical(legacy / 'run.lock')
+    with lock_path.open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise ValueError('Legacy capture operation has not stopped; retry installation after it finishes.') from error
+        if plist.exists():
+            plist.rename(archived)
+        current.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if current.exists() or current.is_symlink():
+            raise ValueError('Canonical capture destination appeared during upgrade; preserve both.')
+        legacy.rename(current)
 
 
 def main():
@@ -472,6 +522,7 @@ def main():
             # minutes on cloud-backed roots. Validate binding and package digest
             # now; only a later completed sync can establish capture health.
             validate(config)
+            retire_legacy_capture(config, destination, target)
         capture.mkdir(parents=True, exist_ok=True, mode=0o700)
         os.chmod(capture, 0o700)
         loaded = launchctl('print', service, check=False).returncode == 0

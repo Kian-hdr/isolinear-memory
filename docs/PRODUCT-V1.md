@@ -1,8 +1,9 @@
-# Isolinear Memory 0.6.0 operating guide
+# Isolinear Memory 0.8.0 operating guide
 
 Isolinear Memory defaults to **direct editing in a shared Markdown folder**.
-The previous Shared Memory name remains a command and skill compatibility alias;
-portable `.shared-memory.json` and `.shared-memory/` paths do not change.
+New format-3 memory folders use `.isolinear-memory.json` and `.isolinear-memory/`.
+Historical names are recognized for the documented recoverable upgrade.
+Existing compatible integration entry points remain available.
 Save notes in your normal editor, including offline. Run `sync` to capture the bytes
 this computer observes and reconcile visible history. The selected provider handles
 transport on reconnect. There is no mandatory proposal, integrator, coordinator
@@ -194,8 +195,8 @@ are reported in skipped_paths plus warnings. They are not captured in shared his
 
 | Location | Contents |
 | --- | --- |
-| Selected folder | Live Markdown notes, preserved unrelated artifacts, portable `.shared-memory.json` format-3 identity |
-| Shared `.shared-memory/` | Immutable event history and conflict observations, deliberately transported with the folder |
+| Selected folder | Live Markdown notes, preserved unrelated artifacts, portable `.isolinear-memory.json` format-3 identity |
+| Portable `.isolinear-memory/` | Immutable event history and conflict observations, deliberately transported with the folder |
 | Private device state | `folder.json` binding, baseline, cached history and recovery journal/copies |
 | Old coordinator state after migration | Preserved SQLite/history and private migration inputs, outside the share |
 
@@ -250,7 +251,7 @@ history to remove a warning; allow delivery to finish and preserve the evidence.
 
 Independent non-overlapping line edits with a usable common base can merge. Overlaps,
 competing creation/deletion and ambiguous ancestry preserve competing versions.
-Conflict observations live under `.shared-memory/conflicts/`; an older report may
+Conflict observations live under `.isolinear-memory/conflicts/`; an older report may
 remain after resolution, so check current status rather than deleting history.
 
 No general semantic agreement is inferred. Two changes on different lines may still
