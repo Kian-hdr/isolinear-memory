@@ -27,6 +27,7 @@ def add_commands(commands):
         setup.add_argument('--' + name)
     setup.add_argument('--provider', choices=tuple(dict.fromkeys((*workflow.PROVIDERS, 'nextcloud'))))
     setup.add_argument('--workflow', choices=('folder', 'coordinator'), default='folder', help='Direct shared-folder editing by default; coordinator is historical compatibility')
+    setup.add_argument('--memory-scope', choices=('global', 'project'), help='Select a global or project memory folder while retaining its note layout')
     setup.add_argument('--vault-type', choices=('team', 'personal', 'project'), help='New vault profile; defaults to team, existing profile is retained')
     setup.add_argument('--project-folder', action='append', help='Repeatable relative domain folder for a new project vault; never reorganizes existing content')
     setup.add_argument('--read-only', action='store_true', help='Preserve an explicit read-only local binding; provider/OS permissions remain authoritative')

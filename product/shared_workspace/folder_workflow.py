@@ -11,7 +11,7 @@ from .errors import ProductError
 from . import workflow
 
 COMMANDS = ('sync', 'folder-status', 'history', 'resolve', 'delete', 'rename', 'migrate-folder', 'watch',
-            'recall', 'show', 'context-packet', 'memory-mcp', 'append-row')
+            'recall', 'show', 'context-packet', 'memory-mcp', 'append-row', 'connect-memory', 'disconnect-memory', 'connected-memory')
 FOLDER_PROVIDERS = ('local', 'google-drive', 'icloud', 'onedrive', 'nextcloud', 'self-hosted')
 
 
@@ -190,6 +190,9 @@ See [[INDEX]] for routing and [[AGENTS]] for the shared workflow.
 def add_commands(commands):
     for name in COMMANDS:
         command = commands.add_parser(name, help={
+            'connect-memory': 'Explicitly connect an authorized project memory folder to this global memory folder',
+            'disconnect-memory': 'Disconnect a project memory folder by its project identity',
+            'connected-memory': 'List explicitly connected memory folder identities',
             'sync': 'Capture direct edits and reconcile delivered immutable history',
             'folder-status': 'Inspect folder history and conflicts without changing notes',
             'history': 'Read preserved direct-edit history',
@@ -210,6 +213,13 @@ def add_commands(commands):
         command.add_argument('--state-dir', help='Existing private per-device state; otherwise discovered locally')
         if name in {'recall', 'show', 'context-packet', 'append-row'}:
             command.add_argument('--text', action='store_true', help='Concise plain-text output instead of versioned JSON')
+        if name == 'connect-memory':
+            command.add_argument('--folder', required=True, help='Existing connected project memory folder')
+            command.add_argument('--folder-state', help='Existing private binding for the project memory folder')
+        if name == 'disconnect-memory':
+            command.add_argument('--project-id', required=True)
+        if name in {'show', 'context-packet'}:
+            command.add_argument('--source-id', help='Connected source identity returned by global memory search')
         if name == 'recall':
             command.add_argument('query', help='Search words; quote phrases with spaces')
             command.add_argument('--include-raw', action='store_true')
@@ -386,8 +396,14 @@ def setup(args):
                                        initial_files=seeds, materialize_initial=seeds is not None,
                                        vault_profile=vault_profile if not pending else pending.get('vault_profile'), **identity)
             route = 'new_folder'
+    from . import global_memory
+    scope = getattr(args, 'memory_scope', None)
+    if scope == 'global':
+        global_memory.configure(folder)
+    elif scope == 'project' and global_memory.registry(root, state) is not None:
+        raise ProductError(4, 'global_binding', 'This binding is already a global memory folder; its connections were preserved.')
     result = folder.status()
-    return {'workflow': 'folder', 'route': route, 'project_id': result['project_id'],
+    return {'memory_scope': 'global' if global_memory.registry(root, state) is not None else 'project', 'workflow': 'folder', 'route': route, 'project_id': result['project_id'],
             'vault_type': vault_type, 'project_folders': project_folders,
             'state_dir': str(state), 'status': result, 'readiness': result.get('readiness', 'inspect_status'),
             'next': 'Edit notes and verify local readback. Use configured capture, or sync once when absent. Leave background cloud uploads alone.',
@@ -402,27 +418,44 @@ def dispatch(bundle, args):
             # Bound even selected-root path checks, which may call a cloud
             # provider before the note read begins.
             selected = workflow.selected_root(args.project)
+            from . import global_memory
+            private_state = state_path(args, selected)
             if args.command == 'context-packet':
                 from .context_packet import context
-                return context(selected, args.path, args.heading, max_bytes=args.max_bytes,
-                               with_receipts=args.with_receipts, known_evidence=args.known_evidence)
+                return global_memory.read_source(selected, private_state, args.source_id,
+                    lambda root: context(root, args.path, args.heading, max_bytes=args.max_bytes,
+                        with_receipts=args.with_receipts, known_evidence=args.known_evidence))
             if args.command == 'recall':
-                private_state = state_path(args, selected)
-                return retrieval.recall(selected, private_state, args.query,
+                return global_memory.search(selected, private_state, args.query,
                                         raw=args.include_raw, output=args.include_output,
                                         max_hits=args.max_hits, max_bytes=args.max_bytes,
                                         refresh=args.refresh, strategy=args.strategy,
                                         after=args.after, before=args.before,
                                         with_receipts=getattr(args, 'with_receipts', False),
                                         known_evidence=getattr(args, 'known_evidence', ()))
-            return retrieval.show(selected, args.path, args.sha256, args.start,
-                                  args.end, max_bytes=args.max_bytes)
+            return global_memory.read_source(selected, private_state, args.source_id,
+                lambda root: retrieval.show(root, args.path, args.sha256, args.start,
+                    args.end, max_bytes=args.max_bytes))
         return retrieval.bounded_cli(selected_read, command=args.command,
                                      raw=getattr(args, 'include_raw', False),
                                      output=getattr(args, 'include_output', False),
                                      max_bytes=args.max_bytes)
     root = workflow.selected_root(args.project)
     state = state_path(args, root)
+    if args.command in {'connect-memory', 'disconnect-memory', 'connected-memory'}:
+        from . import global_memory
+        folder = Folder(root, state)
+        if args.command == 'connected-memory':
+            saved = global_memory.registry(root, state)
+            return {'project_id': folder.project_id, 'connected': sorted(saved['connected']) if saved else []}
+        if args.command == 'disconnect-memory':
+            return global_memory.manage(folder, 'disconnect', identifier=args.project_id)
+        from .onboarding import default_state
+        selected = workflow.selected_root(args.folder)
+        private = workflow.private_path(args.folder_state, selected) if args.folder_state else default_state(selected) / 'folder'
+        if (private / 'connection.json').exists():
+            private = private / 'folder'
+        return global_memory.manage(folder, 'connect', project=selected, state=private)
     if args.command == 'append-row':
         from . import recall as retrieval
         folder = Folder(root, state)

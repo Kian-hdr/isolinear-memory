@@ -147,6 +147,8 @@ def emit_text(command, data):
         if 'retrieval' in data:
             print('retrieval=' + json.dumps(data['retrieval'], ensure_ascii=True, separators=(',', ':')))
         for hit in data['hits']:
+            if 'source_id' in hit:
+                print(f"source={hit['source_name']} project_id={hit['source_id']}")
             print(f"{hit['path']}:{hit['start']}-{hit['end']} sha256={hit['sha256'][:24]}")
             if 'evidence_id' in hit:
                 print(f"evidence_id={hit['evidence_id']} delivery={hit['delivery']}")
