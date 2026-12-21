@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from .errors import ProductError
+from .metadata_paths import manifest_path
 from .folder import read_bytes, validate_vault_profile
 
 
@@ -14,7 +14,7 @@ def scope(root, *, raw=False, output=False):
     Missing/unclassified manifests retain historical scope. Invalid declarations
     fail closed rather than silently widening retrieval to guessed directories.
     """
-    manifest = Path(root) / '.shared-memory.json'
+    manifest = manifest_path(root)
     if not manifest.exists():
         profile = None
     else:

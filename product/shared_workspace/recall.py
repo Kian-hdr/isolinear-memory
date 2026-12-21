@@ -20,6 +20,7 @@ import time
 from .errors import ProductError
 from .folder import fsync_dir, private_path, read_bytes, safe
 from .knowledge import PRIVATE, PRIVATE_FILES
+from .metadata_paths import has_manifest
 from .path_safety import is_link_or_reparse
 from .profile_scope import scope as _profile_scope, contains as _scope_contains
 
@@ -81,7 +82,7 @@ def _eligible(root, *, raw=False, output=False):
         if (any(part.casefold() in PRIVATE or part.casefold() in PRIVATE_FILES or
                 part.casefold() == 'coordination' for part in name.split('/')) or
                 is_link_or_reparse(base) or not base.is_dir() or
-                any(is_link_or_reparse(parent) or (parent / '.shared-memory.json').exists()
+                any(is_link_or_reparse(parent) or has_manifest(parent)
                     for parent in ancestors[:ancestors.index(root)])):
             unavailable(name)
             continue
@@ -106,7 +107,7 @@ def _eligible(root, *, raw=False, output=False):
                 path = directory / child
                 if (child.startswith('.') or child.casefold() in PRIVATE or
                         child.casefold() == 'coordination' or is_link_or_reparse(path) or
-                        (path / '.shared-memory.json').exists()):
+                        has_manifest(path)):
                     unavailable()
                     continue
                 retained.append(child)
@@ -600,7 +601,7 @@ def _relative(root, name, *, allowed_roots=None):
             break
         if is_link_or_reparse(ancestor):
             _error('path', 'Path traverses a link or reparse point.')
-        if ancestor != root and ancestor != path and (ancestor / '.shared-memory.json').exists():
+        if ancestor != root and ancestor != path and has_manifest(ancestor):
             _error('nested_project', 'Nested project content is outside this selected folder.')
     if not path.is_file():
         _error('missing', 'Selected Markdown file is unavailable.', 5)

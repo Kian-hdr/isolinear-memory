@@ -26,10 +26,9 @@ from .errors import ProductError
 from .path_safety import absolute_path, unsafe_ancestor, is_link_or_reparse
 from .engine import validate_path, validate_files, MAX_FILE_BYTES, MAX_SNAPSHOT_BYTES
 from .knowledge import PRIVATE, PRIVATE_FILES
+from .metadata_paths import MANIFEST, HISTORY, MANIFEST_NAMES, HISTORY_NAMES, has_manifest, manifest_path, history_path, present
 from .folder_merge import views
 
-MANIFEST = '.shared-memory.json'
-HISTORY = '.shared-memory'
 VERSION = 1
 MAX_EVENTS = 20000
 MAX_HISTORY_BYTES = 512 * 1024 * 1024
@@ -342,14 +341,14 @@ class Folder:
         if not self.root.is_dir():
             fail('missing', 'Choose an existing physical project folder.', 5)
         self.state = private_path(state, self.root)
-        self.manifest = validate_manifest(parse(read_control_bytes(self.root / MANIFEST, 65536, 'Workspace manifest')))
+        self.manifest = validate_manifest(parse(read_control_bytes(manifest_path(self.root), 65536, 'Workspace manifest')))
         self.project_id = self.manifest['project_id']
         self.config = parse(read_control_bytes(self.state / 'folder.json', 65536, 'Private folder binding'))
         if (self.config.get('format') != VERSION or self.config.get('root') != str(self.root)
                 or self.config.get('project_id') != self.project_id or type(self.config.get('readonly')) is not bool):
             fail('binding', 'Private device state belongs to another project or folder.')
         identity(**self.config['author'])
-        self.shared = safe(self.root / HISTORY)
+        self.shared = safe(history_path(self.root))
         self._excluded, self._partial = [], []
 
     @classmethod
@@ -365,7 +364,7 @@ class Folder:
             fail('provider', 'Select one explicit supported storage route.')
         if not root.is_dir():
             fail('missing', 'Choose an existing physical project folder.', 5)
-        if (root / MANIFEST).exists():
+        if has_manifest(root):
             existing = cls(root, state)
             if vault_profile is not None and existing.manifest.get('vault_profile') != vault_profile:
                 fail('binding', 'Existing vault profile cannot be replaced during initialization.')
@@ -391,7 +390,7 @@ class Folder:
             identifier = project_id or str(uuid.uuid4())
             if str(uuid.UUID(identifier)) != identifier:
                 fail('identity', 'Project identity must be a canonical UUID.')
-            if (root / HISTORY).exists():
+            if any(present(root / name) for name in HISTORY_NAMES):
                 fail('history_exists', 'An existing history directory requires its original project identity.')
             # Inspect before creating state. A minimal unbound object uses the same scan.
             probe = object.__new__(cls); probe.root = root; probe._excluded = []; probe._partial = []
@@ -421,7 +420,7 @@ class Folder:
             manifest['migration_origin'] = intent['migration_origin']
         config = {'format': VERSION, 'root': str(root), 'project_id': intent['project_id'], 'author': author, 'readonly': False}
         atomic(state / 'folder.json', canonical(config), immutable=True)
-        atomic(root / MANIFEST, canonical(manifest), immutable=True)
+        atomic(manifest_path(root), canonical(manifest), immutable=True)
         folder = cls(root, state)
         with folder._lock():
             if not (state / 'baseline.json').exists():
@@ -443,7 +442,7 @@ class Folder:
     @checked
     def attach(cls, root, state, actor, person, agent, expected_project_id, readonly=False):
         root = safe(Path(root).expanduser()); state = private_path(state, root)
-        manifest = validate_manifest(parse(read_bytes(root / MANIFEST, 65536)))
+        manifest = validate_manifest(parse(read_bytes(manifest_path(root), 65536)))
         if manifest['project_id'] != expected_project_id:
             fail('binding', 'Selected folder differs from the expected project identity.')
         if type(readonly) is not bool:
@@ -628,7 +627,7 @@ class Folder:
         safe(self.root)
         for directory, dirs, names in os.walk(self.root, followlinks=False):
             safe(directory)
-            if Path(directory) != self.root and any(name.casefold() == MANIFEST for name in names):
+            if Path(directory) != self.root and any(name.casefold() in MANIFEST_NAMES for name in names):
                 excluded.append(Path(directory).relative_to(self.root).as_posix())
                 dirs.clear()
                 continue
@@ -689,7 +688,7 @@ class Folder:
                     def inspect(directory=parent):
                         safe(directory)
                         with os.scandir(directory) as children:
-                            return any(child.name.casefold() == MANIFEST for child in children)
+                            return any(child.name.casefold() in MANIFEST_NAMES for child in children)
                     remaining = self._scan_deadline - time.monotonic()
                     if remaining <= 0:
                         parent_state[parent] = None
@@ -1214,7 +1213,7 @@ class Folder:
             if value['conflict']:
                 cid = digest({'path': path, 'heads': value['heads']})
                 conflicts.append({'path': path, 'heads': value['heads'], 'base_event': value['base_id'],
-                                  'report': HISTORY + '/conflicts/' + cid + '.md'})
+                                  'report': self.shared.name + '/conflicts/' + cid + '.md'})
         missing = sorted(p for p, v in resolved.items() if not v['conflict'] and v['text'] is not None and p not in local)
         changed = sorted(p for p, text in local.items() if p not in resolved or resolved[p]['conflict'] or resolved[p]['text'] != text)
         collisions = self._path_collisions(resolved)

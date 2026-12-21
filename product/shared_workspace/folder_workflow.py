@@ -85,8 +85,8 @@ clients. Remote source access is appropriate when no local mirror exists; check
 remote delivery only for an explicit delivery/investigation task. Local capture
 is not remote receipt. Report actual read/capture errors once and preserve notes.
 Keep credentials, private runtime state and recovery outside the vault. Respect
-read-only grants and OS/provider controls. Preserve .shared-memory/ and
-.shared-memory.json. One provider per folder.
+read-only grants and OS/provider controls. Preserve .isolinear-memory/ and
+.isolinear-memory.json. One provider per folder.
 '''
     index = f'# {title} index\n\nRead [[AGENTS]] first.\n\n| Need | Location |\n| --- | --- |\n'
     files = {'AGENTS.md': agents}
@@ -143,7 +143,7 @@ prove it. An actual local read/save failure still needs to be reported.
 
 Keep private state, credentials and recovery outside shared storage. Respect
 confidentiality, read-only grants and OS/provider controls. One provider per folder.
-Preserve .shared-memory/ and .shared-memory.json.
+Preserve .isolinear-memory/ and .isolinear-memory.json.
 ''',
         'INDEX.md': '''# Workspace index
 
@@ -262,7 +262,8 @@ def add_commands(commands):
 
 
 def metadata(root):
-    path = root / '.shared-memory.json'
+    from .metadata_paths import manifest_path
+    path = manifest_path(root)
     return workflow.json_file(path) if path.exists() else None
 
 

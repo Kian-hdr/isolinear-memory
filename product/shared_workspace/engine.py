@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 from .errors import ProductError
+from .metadata_paths import MANIFEST_NAMES, HISTORY_NAMES
 from .path_safety import absolute_path, unsafe_ancestor
 
 SCHEMA_VERSION = 1
@@ -29,8 +30,8 @@ MAX_RESPONSE_BYTES = 128 * 1024 * 1024
 MAX_PROPOSALS = 1000
 MAX_PAGE_SIZE = 1000
 EVENT_PAGE_BYTES = 4 * 1024 * 1024
-PROTECTED = {".git", ".obsidian", ".workspace-project.json", ".shared-memory.json",
-             ".shared-memory", ".shared-workspace", "coordinator.db", "coordinator.sqlite",
+PROTECTED = {".git", ".obsidian", ".workspace-project.json",
+             *MANIFEST_NAMES, *HISTORY_NAMES, ".shared-workspace", "coordinator.db", "coordinator.sqlite",
              "coordinator.sqlite3", "coordinator-state", "client-state", "client-state.json",
              "state.json", "client.json", "snapshot.json", "journal.json", ".lock",
              "setup-intent.json", "setup-recovery", ".setup.lock"}
