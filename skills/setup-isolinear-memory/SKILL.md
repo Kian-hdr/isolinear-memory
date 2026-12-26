@@ -1,6 +1,6 @@
 ---
 name: setup-isolinear-memory
-description: Set up, update, or repair Isolinear Memory in a selected Markdown folder. Ordinary note work uses native file tools; load this skill for installation, capture, migration, or troubleshooting.
+description: Set up, update, or repair Isolinear Memory in a selected Markdown folder. Ordinary note work uses native file tools; load this skill for installation, capture, migration, or troubleshooting. For Agent Bundle creation, .bundle.zip attachments, activation, saves and updates, read Agent_Bundle.md.
 ---
 
 # Isolinear Memory setup
@@ -108,3 +108,5 @@ keep its readiness hint in device-local guidance and recheck only when health ch
 Do not place device/runtime state in shared AGENTS.md. Preserve saved notes on error
 and report a material save/capture gap once. Local capture does not prove remote
 receipt. Keep personal/company boundaries, read-only grants and private indexes intact.
+
+For portable agents follow [Agent Bundle](Agent_Bundle.md).

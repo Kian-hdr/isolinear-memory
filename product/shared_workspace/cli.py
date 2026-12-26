@@ -32,6 +32,7 @@ def parser() -> argparse.ArgumentParser:
     result = Parser(prog="isolinear-memory", description="Isolinear Memory global and project memory folders with recoverable history.")
     result.add_argument("--bundle", help="Explicit reviewed built directory or package for source-mode execution")
     commands = result.add_subparsers(dest="command", required=True, parser_class=Parser)
+    commands.add_parser("agent-bundle", help="Create, open and update offline agent bundles")
     commands.add_parser("version", help="Show exact package identity and build provenance")
     commands.add_parser("guide", help="Read the operating guide and optional server dependency pins bundled with this exact version")
     commands.add_parser("capabilities", help="Show implemented commands and unverified boundaries")
@@ -168,6 +169,10 @@ def main(argv=None) -> int:
     try:
         if sys.version_info < (3, 11):
             raise ProductError(2, "unsupported_runtime", "Python 3.11 or newer is required; Python 3.13 is the rehearsal baseline.")
+        if arguments[:1] == ['agent-bundle']:
+            from . import agent_bundle
+            agent_bundle.main(arguments[1:])
+            return 0
         args = parser().parse_args(arguments)
         command = args.command
         if command == 'memory-mcp':

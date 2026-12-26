@@ -436,6 +436,21 @@ See [provider guidance](docs/PROVIDERS.md) for platform and delivery details.
   [validation evidence](VALIDATION.md) distinguish reference tokens from total
   model usage, billing, answer quality and physical-device acceptance.
 
+## Portable Agent Bundles
+
+Build from this checkout with Python 3.11 or later. The published 1.0.0
+download predates Agent Bundles. Use fictional project folders for this example.
+
+```sh
+python3 scripts/build_product.py --output local.pyz
+python3 local.pyz agent-bundle create Atlas Kite Marsh
+```
+
+Review the summary, files, size and exclusions before approving export. Recipients
+can open the ZIP offline and search the selected projects without inheriting the
+sender's accounts. See the [format and transfer example](docs/AGENT_BUNDLE.md)
+and [agent operating guide](skills/setup-isolinear-memory/Agent_Bundle.md).
+
 ## Documentation
 
 | Need | Guide |
